@@ -1,0 +1,17 @@
+{
+  "name": "browser-automation-agent",
+  "version": "1.0.0",
+  "description": "A Node.js browser automation agent driven by an AI.",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+	"dotenv": "^17.2.0",
+    "node-fetch": "^2.6.1",
+    "playwright": "^1.45.0"
+  }
+}
