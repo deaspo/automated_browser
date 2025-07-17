@@ -1,0 +1,310 @@
+import { chromium, Page, Browser } from 'playwright';
+import fetch from 'node-fetch';
+//import { JSDOM } from 'jsdom';
+import dotenv from 'dotenv';
+
+// Load environment variables from .env file
+dotenv.config();
+
+// --- Type Definitions for Clarity and Safety ---
+
+type Action = 'click' | 'type' | 'navigate' | 'scroll' | 'wait' | 'done';
+
+interface AgentAction {
+	action: Action;
+	selector?: string;
+	value?: string;
+	url?: string;
+	reason: string;
+}
+
+interface FailedActionInfo {
+	message: string;
+	actionDetails: Omit<AgentAction, 'reason'>;
+}
+
+/**
+ * A class to encapsulate the AI-driven browser automation agent.
+ */
+export class AIBrowserAgent {
+	private browser: Browser | null = null;
+	private page: Page | null = null;
+	private userTask: string;
+	private initialUrl: string;
+
+	// --- Configuration for Azure OpenAI ---
+	private readonly AZURE_OPENAI_API_KEY: string;
+	private readonly AZURE_OPENAI_URL: string;
+
+	constructor(userTask: string, initialUrl: string) {
+		this.userTask = userTask;
+		this.initialUrl = initialUrl;
+
+		this.AZURE_OPENAI_API_KEY = process.env.AZURE_OPENAI_API_KEY || '';
+		const resourceName = process.env.AZURE_OPENAI_RESOURCE_NAME || '';
+		const deploymentName = process.env.AZURE_OPENAI_DEPLOYMENT_NAME || '';
+		const apiVersion = process.env.AZURE_OPENAI_API_VERSION || '';
+
+		if (!this.AZURE_OPENAI_API_KEY || !resourceName || !deploymentName || !apiVersion) {
+			throw new Error(
+				'Azure OpenAI credentials are not set. Please create a .env file or set environment variables.',
+			);
+		}
+
+		this.AZURE_OPENAI_URL = `https://${resourceName}.openai.azure.com/openai/deployments/${deploymentName}/chat/completions?api-version=${apiVersion}`;
+	}
+
+	/**
+	 * Simplifies the HTML content to only include interactive elements.
+	 * This reduces the prompt size and helps the AI focus on what's important.
+	 * @param {string} htmlContent - The full HTML of the page.
+	 * @returns {string} A simplified representation of interactive elements with data-ai-id attributes.
+	 */
+	/* private getInteractiveElements(htmlContent: string): string {
+		const dom = new JSDOM(htmlContent);
+		const { document } = dom.window;
+		const interactiveTags = ['a', 'button', 'input', 'textarea', 'select', '[role="button"]', '[role="link"]'];
+
+		// Find all interactive elements and assign a unique ID
+		const elements = document.querySelectorAll(interactiveTags.join(', '));
+		elements.forEach((el, i) => {
+			el.setAttribute('data-ai-id', i.toString());
+		});
+
+		// Return the modified HTML content
+		return dom.serialize();
+	} */
+
+	/**
+	 * Sends a prompt to the Azure OpenAI API and gets a structured JSON response.
+	 * @param {string} promptText - The text prompt to send to the LLM.
+	 * @returns {Promise<AgentAction | null>} The parsed JSON response from the LLM, or null if an error occurs.
+	 */
+	private async getAgentAction(promptText: string): Promise<AgentAction | null> {
+		const systemMessage = `
+        You are an AI agent controlling a web browser. Your goal is to complete tasks given by the user.
+        You must respond with a JSON object that strictly adheres to the following schema.
+        This JSON will be parsed directly by the automation script. Do not include any other text or formatting outside the JSON.
+
+        JSON Schema for your response:
+        {
+          "action": "click" | "type" | "navigate" | "scroll" | "wait" | "done",
+          "selector": "CSS selector for click/type/scroll (e.g., #id, .class, tag, [attribute=value])", // Required for click, type, scroll
+          "value": "Text to type (for 'type' action) | 'up'/'down'/'<pixels>' (for 'scroll' action) | milliseconds (for 'wait' action)", // Required for type, scroll, wait
+          "url": "URL to navigate to (for 'navigate' action)", // Required for navigate
+          "reason": "A brief explanation for why you chose this action." // Always required
+        }
+
+        Important considerations:
+        - If you need to click an element, provide its CSS selector.
+        - If you need to type into an input field, provide its CSS selector and the text to type.
+        - If you need to navigate to a new URL, provide the URL.
+        - If you need to scroll, specify 'body' as selector and 'up', 'down', or a number of pixels for 'value'.
+        - If you need to wait for content to load or for a specific time, use the 'wait' action with milliseconds.
+        - If the task is completed, use the "done" action.
+        - Always provide a 'reason' for your action.
+        - If an element is not directly clickable (e.g., it's a child of a link), try to find the clickable parent.
+        - Prioritize unique and robust CSS selectors (e.g., IDs, unique data attributes).
+    `;
+
+		const payload = {
+			messages: [
+				{ role: 'system', content: systemMessage },
+				{ role: 'user', content: promptText },
+			],
+			response_format: { type: 'json_object' }, // eslint-disable-line camelcase
+		};
+
+		try {
+			console.log('Sending prompt to Azure OpenAI API...');
+			const response = await fetch(this.AZURE_OPENAI_URL, {
+				method: 'POST',
+				headers: {
+					'Content-Type': 'application/json',
+					'api-key': this.AZURE_OPENAI_API_KEY,
+				},
+				body: JSON.stringify(payload),
+			});
+
+			if (!response.ok) {
+				const errorText = await response.text();
+				console.error(`Azure OpenAI API error: ${response.status} - ${errorText}`);
+
+				return null;
+			}
+
+			const result = (await response.json()) as any;
+			if (result.choices?.[0]?.message?.content) {
+				const jsonString = result.choices[0].message.content;
+				console.log('Azure OpenAI API raw response:', jsonString);
+				try {
+					return JSON.parse(jsonString) as AgentAction;
+				} catch (parseError) {
+					console.error('Failed to parse Azure OpenAI API response JSON:', parseError);
+
+					return null;
+				}
+			} else {
+				console.warn('Azure OpenAI API response structure unexpected:', result);
+
+				return null;
+			}
+		} catch (error) {
+			console.error('Error communicating with Azure OpenAI API:', error);
+
+			return null;
+		}
+	}
+
+	/**
+	 * Initializes the browser and starts the automation task.
+	 */
+	public async run() {
+		try {
+			this.browser = await chromium.launch({ headless: false });
+			this.page = await this.browser.newPage();
+
+			console.log(`Starting agent with task: "${this.userTask}"`);
+			console.log(`Navigating to initial URL: ${this.initialUrl}`);
+			await this.page.goto(this.initialUrl, { waitUntil: 'networkidle' });
+
+			let taskCompleted = false;
+			let iteration = 0;
+			const MAX_ITERATIONS = 5;
+			let lastError: FailedActionInfo | null = null;
+
+			while (!taskCompleted && iteration < MAX_ITERATIONS) {
+				iteration++;
+				console.log(`\n--- Agent Iteration ${iteration} ---`);
+
+				if (!this.page) {
+					throw new Error('Page is not available.');
+				}
+
+				const htmlContent = await this.page.content();
+				//const simplifiedHtml = this.getInteractiveElements(htmlContent);
+
+				console.log('Current page title:', await this.page.title());
+				console.log('Current page URL:', this.page.url());
+
+				let prompt = `
+                    Your current task is: "${this.userTask}".
+                    Current page URL: ${this.page.url()}
+                    Current page HTML content:
+                    \`\`\`html
+                    ${htmlContent}
+                    \`\`\`
+                `;
+
+				if (lastError) {
+					prompt += `\n\nPrevious action failed: ${lastError.message}. The action was: ${JSON.stringify(lastError.actionDetails)}. Please try a different approach.`;
+					lastError = null;
+				}
+
+				prompt += `\nWhat is your next action?`;
+
+				const actionResponse = await this.getAgentAction(prompt);
+
+				if (!actionResponse) {
+					console.error('Failed to get a valid action from the AI. Aborting.');
+					break;
+				}
+
+				const { action, selector, value, url, reason } = actionResponse;
+				console.log(
+					`AI decided: Action=${action}, Selector=${selector || 'N/A'}, Value=${value || 'N/A'}, URL=${url || 'N/A'}`,
+				);
+				console.log(`Reason: ${reason}`);
+
+				try {
+					switch (action) {
+						case 'click':
+							if (!selector) {
+								throw new Error('Click action requires a selector.');
+							}
+							await this.page.waitForSelector(selector, {
+								state: 'visible',
+								timeout: 5000,
+							});
+							await Promise.all([
+								this.page
+									.waitForNavigation({
+										waitUntil: 'networkidle',
+										timeout: 10000,
+									})
+									.catch(() => null),
+								this.page.click(selector),
+							]);
+							break;
+
+						case 'type':
+							if (!selector || value === undefined) {
+								throw new Error('Type action requires a selector and a value.');
+							}
+							await this.page.waitForSelector(selector, {
+								state: 'visible',
+								timeout: 5000,
+							});
+							await this.page.fill(selector, value);
+							break;
+
+						case 'navigate':
+							if (!url) {
+								throw new Error('Navigate action requires a URL.');
+							}
+							await this.page.goto(url, { waitUntil: 'networkidle' });
+							break;
+
+						case 'scroll':
+							if (value === 'down') {
+								await this.page.evaluate(() => window.scrollBy(0, window.innerHeight));
+							} else if (value === 'up') {
+								await this.page.evaluate(() => window.scrollBy(0, -window.innerHeight));
+								// eslint-disable-next-line no-negated-condition
+							} else if (!isNaN(parseInt(value || ''))) {
+								await this.page.evaluate((p) => window.scrollBy(0, p), parseInt(value!, 10));
+							} else {
+								throw new Error('Invalid scroll value.');
+							}
+							break;
+
+						case 'wait':
+							{
+								const waitTime = parseInt(value || '1000');
+								if (isNaN(waitTime)) {
+									throw new Error('Wait action requires a numeric value.');
+								}
+								await this.page.waitForTimeout(waitTime);
+							}
+							break;
+
+						case 'done':
+							taskCompleted = true;
+							break;
+
+						default:
+							throw new Error(`Unknown action: ${action}`);
+					}
+					await this.page.waitForTimeout(1000);
+				} catch (actionError: any) {
+					console.error(`Error performing action '${action}':`, actionError.message);
+					lastError = {
+						message: actionError.message,
+						actionDetails: { action, selector, value, url },
+					};
+				}
+			}
+
+			if (iteration >= MAX_ITERATIONS) {
+				console.warn(`Max iterations reached.`);
+			}
+		} catch (error) {
+			console.error('An unexpected error occurred in the agent:', error);
+		} finally {
+			if (this.browser) {
+				console.log('Browser agent finished. Closing browser.');
+				await this.browser.close();
+			}
+		}
+	}
+}
