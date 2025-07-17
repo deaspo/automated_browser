@@ -281,7 +281,7 @@ export class AIBrowserAgent {
 							}
 							await this.page.waitForSelector(selector, {
 								state: 'visible',
-								timeout: 5000,
+								timeout: 1000,
 							});
 							await this.page.fill(selector, value);
 							break;
@@ -323,7 +323,7 @@ export class AIBrowserAgent {
 						default:
 							throw new Error(`Unknown action: ${action}`);
 					}
-					await this.page.waitForTimeout(1000);
+					await this.page.waitForTimeout(500);
 				} catch (actionError: any) {
 					console.error(`Error performing action '${action}':`, actionError.message);
 					lastError = {

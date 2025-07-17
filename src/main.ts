@@ -23,7 +23,7 @@ app.get('/', (req, res) => {
 	res.send(getHomePageHtml());
 });
 
-app.post('/start-agent', (req, res) => {
+app.post('/start-agent', async (req, res) => {
 	const { task, url } = req.body;
 	if (!task || !url) {
 		return res.status(400).json({ message: 'Task and URL are required.' });
@@ -31,15 +31,15 @@ app.post('/start-agent', (req, res) => {
 
 	console.log(`Received task: "${task}" for URL: ${url}`);
 
-	// Run the agent in the background without waiting for it to finish
-	const agent = new AIBrowserAgent(task, url);
-	agent.run().catch((err) => {
-		console.error(`Agent run failed for task "${task}":`, err);
-	});
-
-	res.status(202).json({
-		message: 'Agent has been started successfully. The recordings list will update when it is complete.',
-	});
+	try {
+        const agent = new AIBrowserAgent(task, url);
+        // Wait for the agent to complete its run before responding.
+        await agent.run();
+        res.status(200).json({ message: 'Agent finished task successfully.' });
+    } catch (err: any) {
+        console.error(`Agent run failed for task "${task}":`, err);
+        res.status(500).json({ message: `Agent encountered an error: ${err.message}` });
+    }
 });
 
 app.get('/recordings', (req, res) => {

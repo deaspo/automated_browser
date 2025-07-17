@@ -16,8 +16,9 @@ export const getHomePageHtml = () => `
         .form-group { margin-bottom: 20px; }
         .form-group label { display: block; font-weight: 600; margin-bottom: 8px; color: #34495e; }
         .form-group input, .form-group textarea { width: 100%; padding: 12px; border: 1px solid #dcdfe6; border-radius: 8px; font-size: 1rem; box-sizing: border-box; font-family: inherit; }
-        .btn { display: inline-block; background-color: #3498db; color: #fff; padding: 12px 25px; border-radius: 8px; text-decoration: none; font-weight: 600; border: none; cursor: pointer; transition: background-color 0.3s; }
+        .btn { display: inline-block; background-color: #3498db; color: #fff; padding: 12px 25px; border-radius: 8px; text-decoration: none; font-weight: 600; border: none; cursor: pointer; transition: background-color 0.3s, opacity 0.3s; }
         .btn:hover { background-color: #2980b9; }
+        .btn:disabled { background-color: #bdc3c7; cursor: not-allowed; opacity: 0.7; }
         .status { margin-top: 20px; padding: 15px; border-radius: 8px; background-color: #eef2f5; color: #5a6a7a; text-align: center; display: none; }
         .recordings-list { list-style: none; padding: 0; }
         .recording-item { display: flex; align-items: center; justify-content: space-between; padding: 15px; border-bottom: 1px solid #eef2f5; }
@@ -26,6 +27,10 @@ export const getHomePageHtml = () => `
         .recording-actions .btn { margin-left: 10px; padding: 8px 15px; font-size: 0.9rem; }
         .btn-secondary { background-color: #7f8c8d; }
         .btn-secondary:hover { background-color: #6c7a7b; }
+        .pagination { margin-top: 20px; text-align: center; }
+        .pagination .btn-page { background-color: #ecf0f1; color: #2c3e50; margin: 0 5px; padding: 8px 15px; font-size: 0.9rem;}
+        .pagination .btn-page:hover { background-color: #dce4e6; }
+        .pagination .btn-page.active { background-color: #3498db; color: #fff; cursor: default; }
     </style>
 </head>
 <body>
@@ -64,6 +69,7 @@ export const getHomePageHtml = () => `
             const form = document.getElementById('agent-form');
             const statusDiv = document.getElementById('status');
             const recordingsList = document.getElementById('recordings-list');
+            const submitButton = form.querySelector('button[type="submit"]');
 
             // --- Start Agent ---
             form.addEventListener('submit', async (e) => {
@@ -71,8 +77,10 @@ export const getHomePageHtml = () => `
                 const task = document.getElementById('task').value;
                 const url = document.getElementById('url').value;
 
-                statusDiv.textContent = 'Agent started... This may take a few minutes. You can monitor the console for progress.';
+                statusDiv.textContent = 'Agent is running... This may take a few minutes. Please wait.';
                 statusDiv.style.display = 'block';
+                submitButton.disabled = true;
+                submitButton.textContent = 'Running...';
 
                 try {
                     const response = await fetch('/start-agent', {
@@ -80,15 +88,26 @@ export const getHomePageHtml = () => `
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ task, url }),
                     });
+
+                    if (!response.ok) {
+                        const errorResult = await response.json();
+                        throw new Error(errorResult.message || 'Agent failed to run.');
+                    }
+                    
                     const result = await response.json();
                     statusDiv.textContent = result.message;
+                    fetchRecordings(); // Refresh the list now that the agent is confirmed finished.
+                
+                } catch (error) {
+                    statusDiv.textContent = \`Error: \${error.message}\`;
+                    console.error('Error:', error);
+                } finally {
+                    // Hide status and re-enable button after a delay
                     setTimeout(() => {
                         statusDiv.style.display = 'none';
-                        fetchRecordings(); // Refresh the list after agent finishes
+                        submitButton.disabled = false;
+                        submitButton.textContent = 'Start Agent';
                     }, 5000);
-                } catch (error) {
-                    statusDiv.textContent = 'Error starting agent.';
-                    console.error('Error:', error);
                 }
             });
 
