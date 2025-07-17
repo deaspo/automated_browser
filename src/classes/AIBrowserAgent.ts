@@ -196,7 +196,7 @@ export class AIBrowserAgent {
 
 			let taskCompleted = false;
 			let iteration = 0;
-			const MAX_ITERATIONS = 5;
+			const MAX_ITERATIONS = 7;
 			let lastError: FailedActionInfo | null = null;
 
 			const isPageClosed = this.page.isClosed();
@@ -262,7 +262,7 @@ export class AIBrowserAgent {
 							}
 							await this.page.waitForSelector(selector, {
 								state: 'visible',
-								timeout: 5000,
+								timeout: 1000,
 							});
 							await Promise.all([
 								this.page
