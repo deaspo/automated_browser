@@ -15,7 +15,7 @@ export const getHomePageHtml = () => `
         h2 { font-size: 1.5rem; color: #2c3e50; border-bottom: 2px solid #eef2f5; padding-bottom: 10px; margin-top: 0; }
         .form-group { margin-bottom: 20px; }
         .form-group label { display: block; font-weight: 600; margin-bottom: 8px; color: #34495e; }
-        .form-group input { width: 100%; padding: 12px; border: 1px solid #dcdfe6; border-radius: 8px; font-size: 1rem; box-sizing: border-box; }
+        .form-group input, .form-group textarea { width: 100%; padding: 12px; border: 1px solid #dcdfe6; border-radius: 8px; font-size: 1rem; box-sizing: border-box; font-family: inherit; }
         .btn { display: inline-block; background-color: #3498db; color: #fff; padding: 12px 25px; border-radius: 8px; text-decoration: none; font-weight: 600; border: none; cursor: pointer; transition: background-color 0.3s; }
         .btn:hover { background-color: #2980b9; }
         .status { margin-top: 20px; padding: 15px; border-radius: 8px; background-color: #eef2f5; color: #5a6a7a; text-align: center; display: none; }
@@ -40,7 +40,7 @@ export const getHomePageHtml = () => `
             <form id="agent-form">
                 <div class="form-group">
                     <label for="task">Task Description</label>
-                    <input type="text" id="task" name="task" placeholder="e.g., Find the current weather for London" required>
+                    <textarea id="task" name="task" rows="4" placeholder="e.g., Go to Wikipedia, search for 'Artificial Intelligence', and copy the first paragraph." required></textarea>
                 </div>
                 <div class="form-group">
                     <label for="url">Initial URL</label>

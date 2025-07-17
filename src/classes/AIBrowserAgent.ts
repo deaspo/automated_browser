@@ -1,4 +1,4 @@
-import { chromium, Page, Browser, BrowserContext } from 'playwright';
+import { chromium, Page, BrowserContext } from 'playwright';
 import fetch from 'node-fetch';
 import path from 'path';
 import os from 'os';
@@ -192,14 +192,26 @@ export class AIBrowserAgent {
 
 			console.log(`Starting agent with task: "${this.userTask}"`);
 			console.log(`Navigating to initial URL: ${this.initialUrl}`);
-			await this.page.goto(this.initialUrl, { waitUntil: 'load' });
+			await this.page.goto(this.initialUrl, { waitUntil: 'domcontentloaded', timeout: 60000 });
 
 			let taskCompleted = false;
 			let iteration = 0;
 			const MAX_ITERATIONS = 5;
 			let lastError: FailedActionInfo | null = null;
 
+			const isPageClosed = this.page.isClosed();
+			if (isPageClosed) {
+				throw new Error('The page has been closed before the agent started.');
+			}
+
 			while (!taskCompleted && iteration < MAX_ITERATIONS) {
+				const isPageClosed = this.page.isClosed();
+				if (isPageClosed) {
+					console.error('The page has been closed during the agent execution.');
+					//throw new Error('The page has been closed during the agent execution.');
+					break;
+				}
+
 				iteration++;
 				console.log(`\n--- Agent Iteration ${iteration} ---`);
 
@@ -255,7 +267,7 @@ export class AIBrowserAgent {
 							await Promise.all([
 								this.page
 									.waitForNavigation({
-										waitUntil: 'networkidle',
+										waitUntil: 'domcontentloaded',
 										timeout: 10000,
 									})
 									.catch(() => null),
@@ -278,7 +290,7 @@ export class AIBrowserAgent {
 							if (!url) {
 								throw new Error('Navigate action requires a URL.');
 							}
-							await this.page.goto(url, { waitUntil: 'networkidle' });
+							await this.page.goto(url, { waitUntil: 'domcontentloaded' });
 							break;
 
 						case 'scroll':

@@ -76,7 +76,7 @@ export class AIAgentBrowserRecorder {
 		try {
 			validUrl = new URL(baseUrl);
 		} catch (e) {
-			console.warn(`Invalid URL provided: "${baseUrl}". Attempting to fix by prepending https://`);
+			console.warn(`Invalid URL provided: "${baseUrl}". Attempting to fix by prepending https://`, e);
 			validUrl = new URL(`https://${baseUrl}`);
 		}
 
