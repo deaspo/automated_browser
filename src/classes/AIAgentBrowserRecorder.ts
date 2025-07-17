@@ -57,7 +57,7 @@ export class AIAgentBrowserRecorder {
 	 * @param baseUrl - The base URL of the recorded site, used for the filename.
 	 * @returns The path to the saved recording file.
 	 */
-	public save(baseUrl: string): string {
+	public save(task: string, baseUrl: string): string {
 		if (this.events.length === 0) {
 			console.warn('No events recorded, nothing to save.');
 
@@ -69,15 +69,32 @@ export class AIAgentBrowserRecorder {
 			fs.mkdirSync(recordingsDir);
 		}
 
-		const urlHost = new URL(baseUrl).hostname.replace(/\./g, '_');
-		const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-		const filename = `${urlHost}_${timestamp}.agrec`;
-		const filePath = path.join(recordingsDir, filename);
+		const timestamp = new Date();
+		const timestampStr = new Date().toISOString().replace(/[:.]/g, '-');
 
-		fs.writeFileSync(filePath, JSON.stringify(this.events));
-		console.log(`Recording saved to: ${filePath}`);
+		let validUrl;
+		try {
+			validUrl = new URL(baseUrl);
+		} catch (e) {
+			console.warn(`Invalid URL provided: "${baseUrl}". Attempting to fix by prepending https://`);
+			validUrl = new URL(`https://${baseUrl}`);
+		}
+
+		const urlHost = validUrl.hostname.replace(/\./g, '_');
+		const baseFilename = `${urlHost}_${timestampStr}`;
+
+		const recordingPath = path.join(recordingsDir, `${baseFilename}.agrec`);
+		const infoPath = path.join(recordingsDir, `${baseFilename}.json`);
+
+		fs.writeFileSync(recordingPath, JSON.stringify(this.events));
+		console.log(`Recording saved to: ${recordingPath}`);
+
+		const info = { task, baseUrl, timestamp: timestamp.toISOString() };
+		fs.writeFileSync(infoPath, JSON.stringify(info, null, 2));
+		console.log(`Task info saved to: ${infoPath}`);
+
 		this.events = []; // Clear events after saving
 
-		return filePath;
+		return recordingPath;
 	}
 }

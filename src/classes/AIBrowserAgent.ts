@@ -192,7 +192,7 @@ export class AIBrowserAgent {
 
 			console.log(`Starting agent with task: "${this.userTask}"`);
 			console.log(`Navigating to initial URL: ${this.initialUrl}`);
-			await this.page.goto(this.initialUrl, { waitUntil: 'networkidle' });
+			await this.page.goto(this.initialUrl, { waitUntil: 'load' });
 
 			let taskCompleted = false;
 			let iteration = 0;
@@ -329,7 +329,7 @@ export class AIBrowserAgent {
 		} finally {
 			if (this.recorder) {
 				this.recorder.stop();
-				this.lastRecordingPath = this.recorder.save(this.initialUrl);
+				this.lastRecordingPath = this.recorder.save(this.userTask, this.initialUrl);
 			}
 			if (this.browserContext) {
 				console.log('Browser agent finished. Closing browser.');

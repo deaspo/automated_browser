@@ -1,31 +1,142 @@
+import express from 'express';
+import fs from 'fs';
+import path from 'path';
+
 import { AIAgentBrowserReplay } from './classes/AIAgentBrowserReplay';
 import { AIBrowserAgent } from './classes/AIBrowserAgent';
+import { getHomePageHtml } from './ui/homepage';
+import JSZip from 'jszip';
 
-async function main() {
-	const task =
-		"Find the 'More information...' link, click it to open new page then indicate you are done, If you cannt find the link stop and indicate done.";
-	const initialUrl = 'https://example.com';
-	let lastRecordingPath: string | null = null;
+const app = express();
+const port = 3000;
+
+app.use(express.json());
+
+const recordingsDir = path.join(__dirname, '../dist/recordings');
+if (!fs.existsSync(recordingsDir)) {
+	fs.mkdirSync(recordingsDir);
+}
+
+// --- API Endpoints ---
+
+app.get('/', (req, res) => {
+	res.send(getHomePageHtml());
+});
+
+app.post('/start-agent', (req, res) => {
+	const { task, url } = req.body;
+	if (!task || !url) {
+		return res.status(400).json({ message: 'Task and URL are required.' });
+	}
+
+	console.log(`Received task: "${task}" for URL: ${url}`);
+
+	// Run the agent in the background without waiting for it to finish
+	const agent = new AIBrowserAgent(task, url);
+	agent.run().catch((err) => {
+		console.error(`Agent run failed for task "${task}":`, err);
+	});
+
+	res.status(202).json({
+		message: 'Agent has been started successfully. The recordings list will update when it is complete.',
+	});
+});
+
+app.get('/recordings', (req, res) => {
+	try {
+		const files = fs
+			.readdirSync(recordingsDir)
+			.filter((file) => file.endsWith('.agrec'))
+			.sort((a, b) => {
+				const aStat = fs.statSync(path.join(recordingsDir, a));
+				const bStat = fs.statSync(path.join(recordingsDir, b));
+
+				return bStat.mtime.getTime() - aStat.mtime.getTime();
+			});
+		res.json(files);
+	} catch (error) {
+		res.status(500).json({ message: 'Failed to read recordings directory.' });
+		console.error('Error reading recordings directory:', error);
+	}
+});
+
+app.post('/replay', (req, res) => {
+	const { filename } = req.body;
+	const filePath = path.join(recordingsDir, filename);
+
+	if (!filename.endsWith('.agrec') || !fs.existsSync(filePath)) {
+		return res.status(404).json({ message: 'Recording not found.' });
+	}
+
+	console.log(`Starting replay for: ${filename}`);
+	const replayer = new AIAgentBrowserReplay(filePath);
+	try {
+		replayer.replay();
+	} catch (error) {
+		console.error(`Failed to start replay for "${filename}":`, error);
+
+		return res.status(500).json({ message: 'Failed to start replay.' });
+	}
+
+	res.status(200).json({ message: 'Replay started.' });
+});
+
+app.get('/download/:filename', async (req, res) => {
+	const { filename } = req.params;
+
+	const baseFilename = path.basename(filename, '.agrec');
+
+	const recordingPath = path.join(recordingsDir, filename);
+
+	const infoPath = path.join(recordingsDir, `${baseFilename}.json`);
+
+	if (!fs.existsSync(recordingPath)) {
+		return res.status(404).send('Recording not found.');
+	}
 
 	try {
-		const agent = new AIBrowserAgent(task, initialUrl);
-		lastRecordingPath = await agent.run();
-	} catch (error) {
-		console.error((error as Error).message);
-	}
+		const zip = new JSZip();
+		const recordingData = fs.readFileSync(recordingPath);
+		zip.file(filename, recordingData);
 
-	// Automatically replay the session that just finished
-	if (lastRecordingPath) {
-		try {
-			const replayer = new AIAgentBrowserReplay(lastRecordingPath);
-			await replayer.replay();
-		} catch (error) {
-			console.error('Failed to start replay:', (error as Error).message);
+		if (fs.existsSync(infoPath)) {
+			const infoData = fs.readFileSync(infoPath, 'utf-8');
+			const infoJson = JSON.parse(infoData);
+
+			// Create a clean, tabular format for the metadata
+			const dataForTable = {
+				Task: infoJson.task,
+				URL: infoJson.baseUrl,
+				Timestamp: infoJson.timestamp,
+			};
+
+			const keys = Object.keys(dataForTable) as Array<keyof typeof dataForTable>;
+			const maxLength = Math.max(...keys.map((k) => k.length));
+
+			const tableContent = keys
+				.map((key) => {
+					const paddedKey = `${key}:`.padEnd(maxLength + 2, ' ');
+					// Use 4 spaces for the "tab" as requested
+
+					return `${paddedKey}    ${dataForTable[key]}`;
+				})
+				.join('\n');
+
+			zip.file('agent_metadata.txt', tableContent);
 		}
-	}
-}
 
-// Check if the module is being run directly
-if (require.main === module) {
-	main();
-}
+		const zipBuffer = await zip.generateAsync({ type: 'nodebuffer' });
+
+		res.set('Content-Type', 'application/zip');
+		res.set('Content-Disposition', `attachment; filename=${filename.replace('.agrec', '.zip')}`);
+		res.send(zipBuffer);
+	} catch (error) {
+		console.error(`Failed to create zip for ${filename}:`, error);
+		res.status(500).send('Failed to create zip file.');
+	}
+});
+
+app.listen(port, () => {
+	console.log(`\nAI Browser Agent UI running at http://localhost:${port}`);
+	console.log(`Open this URL in your browser to start.`);
+});
