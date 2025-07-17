@@ -8,6 +8,7 @@
 		"start": "node dist/main.js",
 		"dev": "ts-node src/main.ts",
 		"test": "echo \"Error: no test specified\" && exit 1",
+		"replay": "ts-node src/replay.ts",
 		"format": "prettier --write . --cache --no-editorconfig --log-level silent",
 		"lint": "eslint --cache . --ext .ts",
 		"lint-fix": "npm run lint -- --fix",
