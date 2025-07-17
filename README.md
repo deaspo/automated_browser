@@ -4,6 +4,7 @@ Here is a collection of diverse tasks to simulate various user behaviors and tes
 
 | Category | User Persona | Task Description | Suggested Website |
 | :---- | :---- | :---- | :---- |
+| **Simple Test** | Tester | Find the 'More information...' link, click it to open new page then indicate you are done, If you cannot find the link stop and indicate done. | https://example.com |
 | **E-commerce** | Decisive Shopper | First, accept the cookie consent banner if one appears. Then, find the "adidas Ultraboost" shoes, select size 10, and add it to the cart. Once done, use the 'done' action. | https://stockx.com |
 |  | Bargain Hunter | First, accept the cookie consent banner if one appears. Then, go to the "Deals" section, find the highest discounted laptop, and navigate to its product page. Once done, use the 'done' action. | https://www.amazon.com |
 |  | Browsing User | First, accept the cookie consent banner if one appears. Then, look at three different categories of women's clothing, scroll down on each page, and navigate to the "New Arrivals" section. Once done, use the 'done' action. | https://www.asos.com |
@@ -22,3 +23,4 @@ Here is a collection of diverse tasks to simulate various user behaviors and tes
 | **Workflows** | Social Media | First, accept the cookie consent banner if one appears. Then, go to a specific GitHub repository page, navigate to the "Issues" tab, and click on the first open issue. Once done, use the 'done' action. | https://github.com/microsoft/playwright |
 |  | Food Ordering | First, accept the cookie consent banner if one appears. Then, find a pizza restaurant, add a "Pepperoni Pizza" to the order, and navigate to the checkout page. Once done, use the 'done' action. | https://www.ubereats.com |
 |  | Indecisive User | First, accept the cookie consent banner if one appears. Then, search for "laptops", sort by "Price: Low to High", scroll down twice to load more products, and finally click on the tenth item in the list. Once done, use the 'done' action. | https://www.bestbuy.com |
+|  
