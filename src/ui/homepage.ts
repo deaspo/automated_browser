@@ -57,7 +57,7 @@ export const getHomePageHtml = () => `
         </div>
 
         <div class="card">
-            <h2>Saved Recordings</h2>
+            <h2>Saved AI Agent Recordings</h2>
             <ul id="recordings-list" class="recordings-list">
                 <!-- Recordings will be populated here by JavaScript -->
             </ul>
