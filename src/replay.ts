@@ -3,7 +3,7 @@ import path from 'path';
 import { AIAgentBrowserReplay } from './classes/AIAgentBrowserReplay';
 
 /**
- * Finds the most recent .agrec file in the recordings directory.
+ * Finds the most recent .vbrec file in the recordings directory.
  * @returns {string | null} The path to the latest recording, or null if none are found.
  */
 function findLatestRecording(): string | null {
@@ -16,7 +16,7 @@ function findLatestRecording(): string | null {
 
 	const files = fs
 		.readdirSync(recordingsDir)
-		.filter((file) => file.endsWith('.agrec'))
+		.filter((file) => file.endsWith('.vbrec'))
 		.map((file) => ({
 			name: file,
 			time: fs.statSync(path.join(recordingsDir, file)).mtime.getTime(),
@@ -24,7 +24,7 @@ function findLatestRecording(): string | null {
 		.sort((a, b) => b.time - a.time);
 
 	if (files.length === 0) {
-		console.error('No .agrec recordings found in the recordings directory.');
+		console.error('No .vbrec recordings found in the recordings directory.');
 
 		return null;
 	}

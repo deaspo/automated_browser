@@ -61,6 +61,7 @@ export const getHomePageHtml = () => `
             <ul id="recordings-list" class="recordings-list">
                 <!-- Recordings will be populated here by JavaScript -->
             </ul>
+            <div id="pagination-controls" class="pagination"></div>
         </div>
     </div>
 
@@ -69,6 +70,7 @@ export const getHomePageHtml = () => `
             const form = document.getElementById('agent-form');
             const statusDiv = document.getElementById('status');
             const recordingsList = document.getElementById('recordings-list');
+            const paginationControls = document.getElementById('pagination-controls');
             const submitButton = form.querySelector('button[type="submit"]');
 
             // --- Start Agent ---
@@ -112,13 +114,14 @@ export const getHomePageHtml = () => `
             });
 
             // --- Fetch and Display Recordings ---
-            const fetchRecordings = async () => {
+            const fetchRecordings = async (page = 1) => {
                 try {
-                    const response = await fetch('/recordings');
-                    const recordings = await response.json();
+                    const response = await fetch(\`/recordings?page=\${page}\`);
+                    const { recordings, totalPages, currentPage } = await response.json();
                     recordingsList.innerHTML = ''; // Clear existing list
                     if (recordings.length === 0) {
                         recordingsList.innerHTML = '<li>No recordings found.</li>';
+                        renderPagination(0, 0);
                         return;
                     }
                     recordings.forEach(rec => {
@@ -133,16 +136,37 @@ export const getHomePageHtml = () => `
                         \`;
                         recordingsList.appendChild(li);
                     });
+                    renderPagination(totalPages, currentPage);
                 } catch (error) {
                     console.error('Failed to fetch recordings:', error);
                     recordingsList.innerHTML = '<li>Error loading recordings.</li>';
                 }
             };
 
-            // --- Handle Replay and Download ---
-            recordingsList.addEventListener('click', async (e) => {
-                if (e.target.tagName === 'BUTTON' && e.target.dataset.file) {
-                    const filename = e.target.dataset.file;
+            // --- Render Pagination Controls ---
+            const renderPagination = (totalPages, currentPage) => {
+                paginationControls.innerHTML = '';
+                if (totalPages <= 1) return;
+
+                for (let i = 1; i <= totalPages; i++) {
+                    const pageButton = document.createElement('button');
+                    pageButton.textContent = i;
+                    pageButton.dataset.page = i;
+                    pageButton.className = 'btn btn-page';
+                    if (i === currentPage) {
+                        pageButton.classList.add('active');
+                        pageButton.disabled = true;
+                    }
+                    paginationControls.appendChild(pageButton);
+                }
+            };
+
+            // --- Handle Replay, Download, and Pagination Clicks ---
+            document.body.addEventListener('click', async (e) => {
+                const target = e.target;
+                // Replay
+                if (target.matches('.recording-actions .btn-secondary')) {
+                    const filename = target.dataset.file;
                     try {
                         await fetch('/replay', {
                             method: 'POST',
@@ -154,6 +178,11 @@ export const getHomePageHtml = () => `
                         console.error('Failed to start replay:', error);
                         alert('Failed to start replay. Check console for details.');
                     }
+                }
+                // Pagination
+                if (target.matches('.pagination .btn-page')) {
+                    const page = parseInt(target.dataset.page, 5);
+                    fetchRecordings(page);
                 }
             });
 

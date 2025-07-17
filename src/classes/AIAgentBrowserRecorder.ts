@@ -53,7 +53,7 @@ export class AIAgentBrowserRecorder {
 	}
 
 	/**
-	 * Saves the recorded events to a .agrec file.
+	 * Saves the recorded events to a .vbrec file.
 	 * @param baseUrl - The base URL of the recorded site, used for the filename.
 	 * @returns The path to the saved recording file.
 	 */
@@ -83,7 +83,7 @@ export class AIAgentBrowserRecorder {
 		const urlHost = validUrl.hostname.replace(/\./g, '_');
 		const baseFilename = `${urlHost}_${timestampStr}`;
 
-		const recordingPath = path.join(recordingsDir, `${baseFilename}.agrec`);
+		const recordingPath = path.join(recordingsDir, `${baseFilename}.vbrec`);
 		const infoPath = path.join(recordingsDir, `${baseFilename}.json`);
 
 		fs.writeFileSync(recordingPath, JSON.stringify(this.events));

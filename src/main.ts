@@ -32,28 +32,41 @@ app.post('/start-agent', async (req, res) => {
 	console.log(`Received task: "${task}" for URL: ${url}`);
 
 	try {
-        const agent = new AIBrowserAgent(task, url);
-        // Wait for the agent to complete its run before responding.
-        await agent.run();
-        res.status(200).json({ message: 'Agent finished task successfully.' });
-    } catch (err: any) {
-        console.error(`Agent run failed for task "${task}":`, err);
-        res.status(500).json({ message: `Agent encountered an error: ${err.message}` });
-    }
+		const agent = new AIBrowserAgent(task, url);
+		// Wait for the agent to complete its run before responding.
+		await agent.run();
+		res.status(200).json({ message: 'Agent finished task successfully.' });
+	} catch (err: any) {
+		console.error(`Agent run failed for task "${task}":`, err);
+		res.status(500).json({ message: `Agent encountered an error: ${err.message}` });
+	}
 });
 
 app.get('/recordings', (req, res) => {
 	try {
-		const files = fs
+		const allFiles = fs
 			.readdirSync(recordingsDir)
-			.filter((file) => file.endsWith('.agrec'))
+			.filter((file) => file.endsWith('.vbrec'))
 			.sort((a, b) => {
 				const aStat = fs.statSync(path.join(recordingsDir, a));
 				const bStat = fs.statSync(path.join(recordingsDir, b));
 
 				return bStat.mtime.getTime() - aStat.mtime.getTime();
 			});
-		res.json(files);
+
+		const page = parseInt(req.query.page as string, 5) || 1;
+		const limit = 5;
+		const totalFiles = allFiles.length;
+		const totalPages = Math.ceil(totalFiles / limit);
+		const startIndex = (page - 1) * limit;
+
+		const recordings = allFiles.slice(startIndex, startIndex + limit);
+
+		res.json({
+			recordings,
+			totalPages,
+			currentPage: page,
+		});
 	} catch (error) {
 		res.status(500).json({ message: 'Failed to read recordings directory.' });
 		console.error('Error reading recordings directory:', error);
@@ -64,7 +77,7 @@ app.post('/replay', (req, res) => {
 	const { filename } = req.body;
 	const filePath = path.join(recordingsDir, filename);
 
-	if (!filename.endsWith('.agrec') || !fs.existsSync(filePath)) {
+	if (!filename.endsWith('.vbrec') || !fs.existsSync(filePath)) {
 		return res.status(404).json({ message: 'Recording not found.' });
 	}
 
@@ -84,7 +97,7 @@ app.post('/replay', (req, res) => {
 app.get('/download/:filename', async (req, res) => {
 	const { filename } = req.params;
 
-	const baseFilename = path.basename(filename, '.agrec');
+	const baseFilename = path.basename(filename, '.vbrec');
 
 	const recordingPath = path.join(recordingsDir, filename);
 
@@ -128,7 +141,7 @@ app.get('/download/:filename', async (req, res) => {
 		const zipBuffer = await zip.generateAsync({ type: 'nodebuffer' });
 
 		res.set('Content-Type', 'application/zip');
-		res.set('Content-Disposition', `attachment; filename=${filename.replace('.agrec', '.zip')}`);
+		res.set('Content-Disposition', `attachment; filename=${filename.replace('.vbrec', '.zip')}`);
 		res.send(zipBuffer);
 	} catch (error) {
 		console.error(`Failed to create zip for ${filename}:`, error);
