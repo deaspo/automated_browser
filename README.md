@@ -23,4 +23,3 @@ Here is a collection of diverse tasks to simulate various user behaviors and tes
 | **Workflows** | Social Media | First, accept the cookie consent banner if one appears. Then, go to a specific GitHub repository page, navigate to the "Issues" tab, and click on the first open issue. Once done, use the 'done' action. | https://github.com/microsoft/playwright |
 |  | Food Ordering | First, accept the cookie consent banner if one appears. Then, find a pizza restaurant, add a "Pepperoni Pizza" to the order, and navigate to the checkout page. Once done, use the 'done' action. | https://www.ubereats.com |
 |  | Indecisive User | First, accept the cookie consent banner if one appears. Then, search for "laptops", sort by "Price: Low to High", scroll down twice to load more products, and finally click on the tenth item in the list. Once done, use the 'done' action. | https://www.bestbuy.com |
-|  
