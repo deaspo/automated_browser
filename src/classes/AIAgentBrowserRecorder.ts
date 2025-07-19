@@ -40,9 +40,7 @@ export class AIAgentBrowserRecorder {
 			});
 			console.log('Recording started.');
 		} catch (error: any) {
-			// This can happen if the page navigates away while we are trying to inject scripts.
-			// It's generally safe to ignore as the listener will try again on the new page.
-			console.warn(`Could not start recorder on this page (likely due to rapid navigation): ${error.message}`);
+			console.warn(`Could not start recorder on this page: ${error.message}`);
 		}
 	}
 

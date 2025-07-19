@@ -48,17 +48,22 @@ export class AIBrowserAgent {
 		this.analyzer = new AIAgentAnalyzer();
 
 		this.AZURE_OPENAI_API_KEY = process.env.AZURE_OPENAI_API_KEY || '';
-		const resourceName = process.env.AZURE_OPENAI_RESOURCE_NAME || '';
-		const deploymentName = process.env.AZURE_OPENAI_DEPLOYMENT_NAME || '';
-		const apiVersion = process.env.AZURE_OPENAI_API_VERSION || '';
+		const AZURE_OPENAI_RESOURCE_NAME = process.env.AZURE_OPENAI_RESOURCE_NAME || '';
+		const AZURE_OPENAI_DEPLOYMENT_NAME = process.env.AZURE_OPENAI_DEPLOYMENT_NAME || '';
+		const AZURE_OPENAI_API_VERSION = process.env.AZURE_OPENAI_API_VERSION || '';
 
-		if (!this.AZURE_OPENAI_API_KEY || !resourceName || !deploymentName || !apiVersion) {
+		if (
+			!this.AZURE_OPENAI_API_KEY ||
+			!AZURE_OPENAI_RESOURCE_NAME ||
+			!AZURE_OPENAI_DEPLOYMENT_NAME ||
+			!AZURE_OPENAI_API_VERSION
+		) {
 			throw new Error(
 				'Azure OpenAI credentials are not set. Please create a .env file or set environment variables.',
 			);
 		}
 
-		this.AZURE_OPENAI_URL = `https://${resourceName}.openai.azure.com/openai/deployments/${deploymentName}/chat/completions?api-version=${apiVersion}`;
+		this.AZURE_OPENAI_URL = `https://${AZURE_OPENAI_RESOURCE_NAME}.openai.azure.com/openai/deployments/${AZURE_OPENAI_DEPLOYMENT_NAME}/chat/completions?api-version=${AZURE_OPENAI_API_VERSION}`;
 	}
 
 	/**
@@ -83,6 +88,38 @@ export class AIBrowserAgent {
 	}
 
 	/**
+	 * **OPTIMIZATION**: Instead of getting the whole HTML, this function executes a script
+	 * on the page to tag interactive elements and return a simplified string of them.
+	 * This drastically reduces token count.
+	 */
+	private async tagAndGetSimplifiedHtml(): Promise<string> {
+		if (!this.page) {
+			return '';
+		}
+
+		const interactiveTags = ['a', 'button', 'input', 'textarea', 'select', '[role="button"]', '[role="link"]'];
+		// Use the page's evaluate function to tag elements and return a simplified HTML string
+		const simplifiedHtml = await this.page.evaluate((tags) => {
+			const elements = Array.from(document.querySelectorAll(tags.join(', ')));
+			elements.forEach((el, i) => {
+				el.setAttribute('data-ai-id', i.toString());
+			});
+
+			return elements
+				.map((el) => {
+					const tagName = el.tagName.toLowerCase();
+					const text = el.textContent?.trim().replace(/\s+/g, ' ').slice(0, 100) || '';
+					const name = el.getAttribute('name') || '';
+
+					return `<${tagName} data-ai-id="${el.getAttribute('data-ai-id')}" name="${name}">${text}</${tagName}>`;
+				})
+				.join('\n');
+		}, interactiveTags);
+
+		return simplifiedHtml;
+	}
+
+	/**
 	 * Sends a prompt to the Azure OpenAI API and gets a structured JSON response.
 	 * @param {string} promptText - The text prompt to send to the LLM.
 	 * @returns {Promise<AgentAction | null>} The parsed JSON response from the LLM, or null if an error occurs.
@@ -90,19 +127,23 @@ export class AIBrowserAgent {
 	private async getAgentAction(promptText: string): Promise<AgentAction | null> {
 		const systemMessage = `
         You are an AI agent controlling a web browser. Your goal is to complete tasks given by the user.
+		You will be given a simplified view of the page's interactive elements. Each element has a unique 'data-ai-id' attribute. You MUST use this for your CSS selector (e.g., "[data-ai-id='5']").
+
         You must respond with a JSON object that strictly adheres to the following schema.
-        This JSON will be parsed directly by the automation script. Do not include any other text or formatting outside the JSON.
 
         JSON Schema for your response:
         {
           "action": "click" | "type" | "navigate" | "scroll" | "wait" | "done",
-          "selector": "CSS selector for click/type/scroll (e.g., #id, .class, tag, [attribute=value])", // Required for click, type, scroll
+          "selector": "CSS selector (preferably using [data-ai-id='...']) for click/type/scroll (e.g., #id, .class, tag, [attribute=value])", // Required for click, type, scroll
           "value": "Text to type (for 'type' action) | 'up'/'down'/'<pixels>' (for 'scroll' action) | milliseconds (for 'wait' action)", // Required for type, scroll, wait
           "url": "URL to navigate to (for 'navigate' action)", // Required for navigate
           "reason": "A brief explanation for why you chose this action." // Always required
         }
+		
+		This JSON will be parsed directly by the automation script. Do not include any other text or formatting outside the JSON.
 
         Important considerations:
+		- Use the 'data-ai-id' for selectors whenever possible. It is stable.
         - If you need to click an element, provide its CSS selector.
         - If you need to type into an input field, provide its CSS selector and the text to type.
         - If you need to navigate to a new URL, provide the URL.
@@ -201,7 +242,7 @@ export class AIBrowserAgent {
 
 			let taskCompleted = false;
 			let iteration = 0;
-			const MAX_ITERATIONS = 7;
+			const MAX_ITERATIONS = 10;
 			let lastError: FailedActionInfo | null = null;
 
 			const isPageClosed = this.page.isClosed();
@@ -224,18 +265,19 @@ export class AIBrowserAgent {
 					throw new Error('Page is not available.');
 				}
 
-				const htmlContent = await this.page.content();
+				//const htmlContent = await this.page.content();
 				//const simplifiedHtml = this.getInteractiveElements(htmlContent);
+				const simplifiedHtml = await this.tagAndGetSimplifiedHtml();
 
 				console.log('Current page title:', await this.page.title());
 				console.log('Current page URL:', this.page.url());
 
 				let prompt = `
-                    Your current task is: "${this.userTask}".
-                    Current page URL: ${this.page.url()}
-                    Current page HTML content:
+                    Task: "${this.userTask}".
+                    URL: ${this.page.url()}
+                    Interactive Elements:
                     \`\`\`html
-                    ${htmlContent}
+                    ${simplifiedHtml}
                     \`\`\`
                 `;
 

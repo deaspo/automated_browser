@@ -11,14 +11,14 @@ export class AIAgentAnalyzer {
 	constructor() {
 		this.AZURE_OPENAI_API_KEY = process.env.AZURE_OPENAI_API_KEY || '';
 
-		const resourceName = process.env.AZURE_OPENAI_RESOURCE_NAME || '';
-		const deploymentName = process.env.AZURE_OPENAI_DEPLOYMENT_NAME || '';
-		const apiVersion = process.env.AZURE_OPENAI_API_VERSION || '';
+		const AZURE_OPENAI_RESOURCE_NAME = process.env.AZURE_OPENAI_RESOURCE_NAME || '';
+		const AZURE_OPENAI_DEPLOYMENT_NAME = process.env.AZURE_OPENAI_DEPLOYMENT_NAME || '';
+		const AZURE_OPENAI_API_VERSION = process.env.AZURE_OPENAI_API_VERSION || '';
 
-		if (!this.AZURE_OPENAI_API_KEY || resourceName === 'YOUR_RESOURCE_NAME') {
+		if (!this.AZURE_OPENAI_API_KEY || AZURE_OPENAI_RESOURCE_NAME === 'YOUR_RESOURCE_NAME') {
 			throw new Error('Azure OpenAI credentials are not set for Analyzer.');
 		}
-		this.AZURE_OPENAI_URL = `https://${resourceName}.openai.azure.com/openai/deployments/${deploymentName}/chat/completions?api-version=${apiVersion}`;
+		this.AZURE_OPENAI_URL = `https://${AZURE_OPENAI_RESOURCE_NAME}.openai.azure.com/openai/deployments/${AZURE_OPENAI_DEPLOYMENT_NAME}/chat/completions?api-version=${AZURE_OPENAI_API_VERSION}`;
 	}
 
 	/**
@@ -30,9 +30,30 @@ export class AIAgentAnalyzer {
 	public async analyze(events: object[], originalTask: string): Promise<AnalysisResult | null> {
 		console.log('Starting analysis of the recorded session...');
 
-		// For simplicity, we'll send a stringified version of the events.
-		// In a more advanced scenario, you might preprocess this to be more concise.
-		const eventsString = JSON.stringify(events.slice(0, 50)); // Limit events to keep prompt size manageable
+		// Preprocess events to create a smaller, more meaningful summary for the LLM.
+		const preprocessedEvents = events
+			.slice(0, 100)
+			.map((e: any) => {
+				try {
+					const eventSummary: any = { type: e.type };
+					if (e.data && e.data.source) {
+						eventSummary.source = e.data.source;
+					}
+					if (e.data && e.data.href) {
+						eventSummary.href = e.data.href;
+					}
+					if (e.data && e.data.text) {
+						eventSummary.text = e.data.text.slice(0, 80);
+					} // Truncate long text
+
+					return eventSummary;
+				} catch {
+					return null; // Ignore malformed events
+				}
+			})
+			.filter(Boolean);
+
+		const eventsString = JSON.stringify(preprocessedEvents);
 
 		const systemMessage = `
             You are an expert AI agent evaluator. Your task is to analyze a sequence of browser events from a recording and compare it to an original task.
@@ -49,7 +70,7 @@ export class AIAgentAnalyzer {
 		const userPrompt = `
             Original Task: "${originalTask}"
 
-            Recorded Events (first 50 events):
+            Recorded Events (first 100 events):
             \`\`\`json
             ${eventsString}
             \`\`\`
