@@ -18,12 +18,15 @@ if (!fs.existsSync(recordingsDir)) {
 	fs.mkdirSync(recordingsDir);
 }
 
-// --- API Endpoints ---
-
+// Serve the homepage
 app.get('/', (req, res) => {
 	res.send(getHomePageHtml());
 });
 
+/**
+ * Endpoint to start the AI agent with a task and URL.
+ * Expects a JSON body with "task" and "url" properties.
+ */
 app.post('/start-agent', async (req, res) => {
 	const { task, url } = req.body;
 	if (!task || !url) {
@@ -34,7 +37,6 @@ app.post('/start-agent', async (req, res) => {
 
 	try {
 		const agent = new AIBrowserAgent(task, url);
-		// Wait for the agent to complete its run before responding.
 		await agent.run();
 		res.status(200).json({ message: 'Agent finished task successfully.' });
 	} catch (err: any) {
@@ -43,6 +45,10 @@ app.post('/start-agent', async (req, res) => {
 	}
 });
 
+/**
+ * Endpoint to get the list of recordings with metadata.
+ * Supports pagination via query parameters.
+ */
 app.get('/recordings', (req, res) => {
 	try {
 		const allFiles = fs.readdirSync(recordingsDir).filter((file) => file.endsWith('.vbrec'));
@@ -80,6 +86,10 @@ app.get('/recordings', (req, res) => {
 	}
 });
 
+/**
+ * Endpoint to start a replay of a specific recording.
+ * Expects a JSON body with "filename" property.
+ */
 app.post('/replay', (req, res) => {
 	const { filename } = req.body;
 	const filePath = path.join(recordingsDir, filename);
@@ -101,6 +111,10 @@ app.post('/replay', (req, res) => {
 	res.status(200).json({ message: 'Replay started.' });
 });
 
+/**
+ * Endpoint to download a recording and its metadata as a zip file.
+ * Expects a filename parameter in the URL.
+ */
 app.get('/download/:filename', async (req, res) => {
 	const { filename } = req.params;
 
@@ -160,6 +174,7 @@ app.get('/download/:filename', async (req, res) => {
 	}
 });
 
+// Start the server
 app.listen(port, () => {
 	console.log(`\nAI Browser Agent Dashboard running at http://localhost:${port}`);
 	console.log(`Open this URL in your browser to start.`);

@@ -30,7 +30,6 @@ export class AIAgentAnalyzer {
 	public async analyze(events: object[], originalTask: string): Promise<AnalysisResult | null> {
 		console.log('Starting analysis of the recorded session...');
 
-		// Preprocess events to create a smaller, more meaningful summary for the LLM.
 		const preprocessedEvents = events
 			.slice(0, 100)
 			.map((e: any) => {
@@ -44,11 +43,11 @@ export class AIAgentAnalyzer {
 					}
 					if (e.data && e.data.text) {
 						eventSummary.text = e.data.text.slice(0, 80);
-					} // Truncate long text
+					}
 
 					return eventSummary;
 				} catch {
-					return null; // Ignore malformed events
+					return null;
 				}
 			})
 			.filter(Boolean);

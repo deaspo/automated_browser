@@ -10,8 +10,6 @@ import { AIAgentAnalyzer, AnalysisResult } from './AIAgentAnalyzer';
 // Load environment variables from .env file
 dotenv.config();
 
-// --- Type Definitions for Clarity and Safety ---
-
 type Action = 'click' | 'type' | 'navigate' | 'scroll' | 'wait' | 'done';
 
 interface AgentAction {
@@ -77,13 +75,11 @@ export class AIBrowserAgent {
 		const { document } = dom.window;
 		const interactiveTags = ['a', 'button', 'input', 'textarea', 'select', '[role="button"]', '[role="link"]'];
 
-		// Find all interactive elements and assign a unique ID
 		const elements = document.querySelectorAll(interactiveTags.join(', '));
 		elements.forEach((el, i) => {
 			el.setAttribute('data-ai-id', i.toString());
 		});
 
-		// Return the modified HTML content
 		return dom.serialize();
 	}
 
@@ -98,7 +94,6 @@ export class AIBrowserAgent {
 		}
 
 		const interactiveTags = ['a', 'button', 'input', 'textarea', 'select', '[role="button"]', '[role="link"]'];
-		// Use the page's evaluate function to tag elements and return a simplified HTML string
 		const simplifiedHtml = await this.page.evaluate((tags) => {
 			const elements = Array.from(document.querySelectorAll(tags.join(', ')));
 			elements.forEach((el, i) => {
@@ -218,16 +213,12 @@ export class AIBrowserAgent {
 			});
 			this.page = await this.browserContext.newPage();
 
-			// Initialize and start the recorder
 			this.recorder = new AIAgentBrowserRecorder(this.page);
 
-			// Expose the event-pushing function *once* for the page's lifetime.
-			// This function will now persist across all navigations.
 			await this.page.exposeFunction('__push_event__', (event: object) => {
 				this.recorder?.pushEvent(event);
 			});
 
-			// Listen for navigation events to re-start the recorder on new pages.
 			this.page.on('framenavigated', async (frame) => {
 				// Ensure it's the main frame that navigated.
 				if (frame.parentFrame() === null && this.recorder) {

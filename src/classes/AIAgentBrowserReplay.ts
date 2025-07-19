@@ -36,7 +36,6 @@ export class AIAgentBrowserReplay {
 			const page = await browser.newPage();
 			await page.goto(replayUrl);
 
-			// Close the server when the replay browser is closed
 			page.on('close', () => {
 				console.log('Replay browser closed. Shutting down server.');
 				browser.close();

@@ -99,7 +99,7 @@ export class AIAgentBrowserRecorder {
 		fs.writeFileSync(infoPath, JSON.stringify(info, null, 2));
 		console.log(`Task info saved to: ${infoPath}`);
 
-		this.events = []; // Clear events after saving
+		this.events = [];
 
 		return recordingPath;
 	}
