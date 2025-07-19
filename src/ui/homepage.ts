@@ -31,15 +31,14 @@ export const getHomePageHtml = () => `
         .btn:disabled { background-color: #bdc3c7; cursor: not-allowed; opacity: 0.7; }
         .status { margin-top: 20px; padding: 15px; border-radius: 8px; background-color: var(--border-color); color: var(--subtle-text-color); text-align: center; display: none; }
         
-        /* Table Styles */
         .table-container { overflow-x: auto; }
         table { width: 100%; border-collapse: collapse; }
-        th, td { padding: 15px; text-align: left; border-bottom: 1px solid var(--border-color); }
+        th, td { padding: 15px; text-align: left; border-bottom: 1px solid var(--border-color); vertical-align: middle; }
         th { font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--subtle-text-color); }
         .summary-cell { max-width: 300px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
         .score-cell { font-weight: 700; text-align: center; }
-        .actions-cell { text-align: right; }
-        .actions-cell .btn { margin-left: 10px; padding: 8px 15px; font-size: 0.9rem; }
+        .actions-cell { text-align: right; white-space: nowrap; }
+        .actions-cell .btn-icon { margin-left: 10px; padding: 8px; font-size: 0.9rem; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
         .btn-secondary { background-color: #7f8c8d; }
         .btn-secondary:hover { background-color: #6c7a7b; }
 
@@ -98,6 +97,10 @@ export const getHomePageHtml = () => `
             const paginationControls = document.getElementById('pagination-controls');
             const submitButton = form.querySelector('button[type="submit"]');
 
+            // SVG Icons
+            const replayIcon = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M8 3a5 5 0 1 0 4.546 2.914.5.5 0 0 1 .908-.417A6 6 0 1 1 8 2v1z"/><path d="M8 4.466V.534a.25.25 0 0 1 .41-.192l2.36 1.966c.12.1.12.284 0 .384L8.41 4.658A.25.25 0 0 1 8 4.466z"/></svg>';
+            const downloadIcon = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/><path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708l3 3z"/></svg>';
+
             form.addEventListener('submit', async (e) => {
                 e.preventDefault();
                 const task = document.getElementById('task').value;
@@ -113,21 +116,12 @@ export const getHomePageHtml = () => `
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ task, url }),
                     });
-
-                    if (!response.ok) {
-                        const errorResult = await response.json();
-                        throw new Error(errorResult.message || 'Agent failed to run.');
-                    }
-                    
                     const result = await response.json();
                     statusDiv.textContent = result.message;
-                    fetchRecordings(); // Refresh the list now that the agent is confirmed finished.
-                
+                    fetchRecordings();
                 } catch (error) {
                     statusDiv.textContent = \`Error: \${error.message}\`;
-                    console.error('Error:', error);
                 } finally {
-                    // Hide status and re-enable button after a delay
                     setTimeout(() => {
                         statusDiv.style.display = 'none';
                         submitButton.disabled = false;
@@ -153,8 +147,8 @@ export const getHomePageHtml = () => `
                             <td class="summary-cell" title="Click to view full summary: \${rec.summary}\n\nReasoning: \${rec.reasoning}">\${rec.summary}</td>
                             <td class="score-cell">\${scorePercentage.toFixed(0)}%</td>
                             <td class="actions-cell">
-                                <button class="btn btn-secondary" data-file="\${rec.filename}">Replay</button>
-                                <a href="/download/\${rec.filename}" class="btn" download>Download</a>
+                                <button class="btn btn-secondary btn-icon" title="Replay" data-file="\${rec.filename}">\${replayIcon}</button>
+                                <a href="/download/\${rec.filename}" class="btn btn-icon" title="Download" download>\${downloadIcon}</a>
                             </td>
                         \`;
                         recordingsTbody.appendChild(tr);
@@ -178,7 +172,9 @@ export const getHomePageHtml = () => `
             };
 
             document.body.addEventListener('click', async (e) => {
-                const target = e.target;
+                const target = e.target.closest('button, a'); // Event delegation for buttons and links
+                if (!target) return;
+
                 if (target.matches('.summary-cell')) {
                     alert(target.title);
                 }
