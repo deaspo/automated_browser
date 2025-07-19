@@ -35,7 +35,7 @@ export const getHomePageHtml = () => `
         table { width: 100%; border-collapse: collapse; }
         th, td { padding: 15px; text-align: left; border-bottom: 1px solid var(--border-color); vertical-align: middle; }
         th { font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--subtle-text-color); }
-        .summary-cell { max-width: 300px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+        .summary-cell { max-width: 300px; overflow-wrap: break-word; text-overflow: ellipsis; cursor: normal; text-wrap: auto; word-break: break-word; }
         .score-cell { font-weight: 700; text-align: center; }
         .actions-cell { text-align: right; white-space: nowrap; }
         .actions-cell .btn-icon { margin-left: 10px; padding: 8px; font-size: 0.9rem; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
@@ -67,7 +67,7 @@ export const getHomePageHtml = () => `
                 </div>
                 <div class="form-group">
                     <label for="maxRetries">Max Iterations (Retries)</label>
-                    <input type="number" id="maxRetries" name="maxRetries" value="15" min="1" max="50" required>
+                    <input type="number" id="maxRetries" name="maxRetries" value="10" min="1" max="50" required>
                 </div>
                 <button type="submit" class="btn">Start Agent</button>
             </form>
@@ -149,7 +149,7 @@ export const getHomePageHtml = () => `
                         const tr = document.createElement('tr');
                         tr.innerHTML = \`
                             <td>\${rec.filename}</td>
-                            <td class="summary-cell" title="Click to view full summary: \${rec.summary}\n\nReasoning: \${rec.reasoning}">\${rec.summary}</td>
+                            <td class="summary-cell" title="Reasoning: \${rec.reasoning}">\${rec.summary}</td>
                             <td class="score-cell">\${scorePercentage.toFixed(0)}%</td>
                             <td class="actions-cell">
                                 <button class="btn btn-secondary btn-icon" title="Replay" data-file="\${rec.filename}">\${replayIcon}</button>
