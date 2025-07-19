@@ -11,6 +11,7 @@ const app = express();
 const port = 3000;
 
 app.use(express.json());
+app.use(express.static(path.join(__dirname, 'public')));
 
 const recordingsDir = path.join(__dirname, '../dist/recordings');
 if (!fs.existsSync(recordingsDir)) {
@@ -44,23 +45,29 @@ app.post('/start-agent', async (req, res) => {
 
 app.get('/recordings', (req, res) => {
 	try {
-		const allFiles = fs
-			.readdirSync(recordingsDir)
-			.filter((file) => file.endsWith('.vbrec'))
-			.sort((a, b) => {
-				const aStat = fs.statSync(path.join(recordingsDir, a));
-				const bStat = fs.statSync(path.join(recordingsDir, b));
+		const allFiles = fs.readdirSync(recordingsDir).filter((file) => file.endsWith('.vbrec'));
+		const recordingsWithMeta = allFiles
+			.map((file) => {
+				const baseFilename = path.basename(file, '.vbrec');
+				const infoPath = path.join(recordingsDir, `${baseFilename}.json`);
+				if (fs.existsSync(infoPath)) {
+					const info = JSON.parse(fs.readFileSync(infoPath, 'utf-8'));
 
-				return bStat.mtime.getTime() - aStat.mtime.getTime();
-			});
+					return { filename: file, ...info };
+				}
+
+				return null;
+			})
+			.filter(Boolean)
+			.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
 
 		const page = parseInt(req.query.page as string, 5) || 1;
 		const limit = 5;
-		const totalFiles = allFiles.length;
+		const totalFiles = Math.ceil(recordingsWithMeta.length / limit);
 		const totalPages = Math.ceil(totalFiles / limit);
 		const startIndex = (page - 1) * limit;
 
-		const recordings = allFiles.slice(startIndex, startIndex + limit);
+		const recordings = recordingsWithMeta.slice(startIndex, startIndex + limit);
 
 		res.json({
 			recordings,
@@ -121,6 +128,10 @@ app.get('/download/:filename', async (req, res) => {
 				Task: infoJson.task,
 				URL: infoJson.baseUrl,
 				Timestamp: infoJson.timestamp,
+				Summary: infoJson.summary,
+				// eslint-disable-next-line camelcase
+				Similarity_Score: `${infoJson.similarityScore || 0}/10`,
+				Reasoning: infoJson.reasoning,
 			};
 
 			const keys = Object.keys(dataForTable) as Array<keyof typeof dataForTable>;
@@ -150,6 +161,6 @@ app.get('/download/:filename', async (req, res) => {
 });
 
 app.listen(port, () => {
-	console.log(`\nAI Browser Agent UI running at http://localhost:${port}`);
+	console.log(`\nAI Browser Agent Dashboard running at http://localhost:${port}`);
 	console.log(`Open this URL in your browser to start.`);
 });

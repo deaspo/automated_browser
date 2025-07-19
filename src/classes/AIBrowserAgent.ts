@@ -2,9 +2,10 @@ import { chromium, Page, BrowserContext } from 'playwright';
 import fetch from 'node-fetch';
 import path from 'path';
 import os from 'os';
-//import { JSDOM } from 'jsdom';
+import { JSDOM } from 'jsdom';
 import dotenv from 'dotenv';
 import { AIAgentBrowserRecorder } from './AIAgentBrowserRecorder';
+import { AIAgentAnalyzer, AnalysisResult } from './AIAgentAnalyzer';
 
 // Load environment variables from .env file
 dotenv.config();
@@ -35,6 +36,7 @@ export class AIBrowserAgent {
 	private userTask: string;
 	private initialUrl: string;
 	private recorder: AIAgentBrowserRecorder | null = null;
+	private analyzer: AIAgentAnalyzer;
 	private lastRecordingPath: string | null = null;
 
 	private readonly AZURE_OPENAI_API_KEY: string;
@@ -43,6 +45,7 @@ export class AIBrowserAgent {
 	constructor(userTask: string, initialUrl: string) {
 		this.userTask = userTask;
 		this.initialUrl = initialUrl;
+		this.analyzer = new AIAgentAnalyzer();
 
 		this.AZURE_OPENAI_API_KEY = process.env.AZURE_OPENAI_API_KEY || '';
 		const resourceName = process.env.AZURE_OPENAI_RESOURCE_NAME || '';
@@ -64,7 +67,7 @@ export class AIBrowserAgent {
 	 * @param {string} htmlContent - The full HTML of the page.
 	 * @returns {string} A simplified representation of interactive elements with data-ai-id attributes.
 	 */
-	/* private getInteractiveElements(htmlContent: string): string {
+	private getInteractiveElements(htmlContent: string): string {
 		const dom = new JSDOM(htmlContent);
 		const { document } = dom.window;
 		const interactiveTags = ['a', 'button', 'input', 'textarea', 'select', '[role="button"]', '[role="link"]'];
@@ -77,7 +80,7 @@ export class AIBrowserAgent {
 
 		// Return the modified HTML content
 		return dom.serialize();
-	} */
+	}
 
 	/**
 	 * Sends a prompt to the Azure OpenAI API and gets a structured JSON response.
@@ -164,11 +167,13 @@ export class AIBrowserAgent {
 	 * Initializes the browser and starts the automation task.
 	 */
 	public async run() {
+		let analysisResult: AnalysisResult | null = null;
 		try {
 			const userDataDir = path.join(os.tmpdir(), `playwright-chromium-extension-${Date.now()}`);
 			this.browserContext = await chromium.launchPersistentContext(userDataDir, {
 				headless: false,
 				bypassCSP: true,
+				colorScheme: 'dark',
 			});
 			this.page = await this.browserContext.newPage();
 
@@ -341,7 +346,8 @@ export class AIBrowserAgent {
 		} finally {
 			if (this.recorder) {
 				this.recorder.stop();
-				this.lastRecordingPath = this.recorder.save(this.userTask, this.initialUrl);
+				analysisResult = await this.analyzer.analyze(this.recorder.getEvents(), this.userTask);
+				this.lastRecordingPath = this.recorder.save(this.userTask, this.initialUrl, analysisResult);
 			}
 			if (this.browserContext) {
 				console.log('Browser agent finished. Closing browser.');

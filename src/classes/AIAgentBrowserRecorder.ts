@@ -2,6 +2,7 @@ import { Page } from 'playwright';
 import fs from 'fs';
 import path from 'path';
 import { eventWithTime } from '@rrweb/types';
+import { AnalysisResult } from './AIAgentAnalyzer';
 
 export class AIAgentBrowserRecorder {
 	private page: Page;
@@ -57,7 +58,7 @@ export class AIAgentBrowserRecorder {
 	 * @param baseUrl - The base URL of the recorded site, used for the filename.
 	 * @returns The path to the saved recording file.
 	 */
-	public save(task: string, baseUrl: string): string {
+	public save(task: string, baseUrl: string, analysis: AnalysisResult | null): string {
 		if (this.events.length === 0) {
 			console.warn('No events recorded, nothing to save.');
 
@@ -89,12 +90,27 @@ export class AIAgentBrowserRecorder {
 		fs.writeFileSync(recordingPath, JSON.stringify(this.events));
 		console.log(`Recording saved to: ${recordingPath}`);
 
-		const info = { task, baseUrl, timestamp: timestamp.toISOString() };
+		const info = {
+			task,
+			baseUrl,
+			timestamp: timestamp.toISOString(),
+			summary: analysis?.summary || 'Analysis failed or was not run.',
+			similarityScore: analysis?.similarityScore || 0,
+			reasoning: analysis?.reasoning || 'N/A',
+		};
 		fs.writeFileSync(infoPath, JSON.stringify(info, null, 2));
 		console.log(`Task info saved to: ${infoPath}`);
 
 		this.events = []; // Clear events after saving
 
 		return recordingPath;
+	}
+
+	/**
+	 * Returns the recorded events.
+	 * @returns The array of recorded events.
+	 */
+	public getEvents(): object[] {
+		return this.events;
 	}
 }
