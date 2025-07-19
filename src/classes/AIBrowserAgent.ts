@@ -33,6 +33,7 @@ export class AIBrowserAgent {
 	private page: Page | null = null;
 	private userTask: string;
 	private initialUrl: string;
+	private maxRetries: number;
 	private recorder: AIAgentBrowserRecorder | null = null;
 	private analyzer: AIAgentAnalyzer;
 	private lastRecordingPath: string | null = null;
@@ -40,9 +41,10 @@ export class AIBrowserAgent {
 	private readonly AZURE_OPENAI_API_KEY: string;
 	private readonly AZURE_OPENAI_URL: string;
 
-	constructor(userTask: string, initialUrl: string) {
+	constructor(userTask: string, initialUrl: string, maxRetries: number = 10) {
 		this.userTask = userTask;
 		this.initialUrl = initialUrl;
+		this.maxRetries = maxRetries;
 		this.analyzer = new AIAgentAnalyzer();
 
 		this.AZURE_OPENAI_API_KEY = process.env.AZURE_OPENAI_API_KEY || '';
@@ -233,7 +235,6 @@ export class AIBrowserAgent {
 
 			let taskCompleted = false;
 			let iteration = 0;
-			const MAX_ITERATIONS = 10;
 			let lastError: FailedActionInfo | null = null;
 
 			const isPageClosed = this.page.isClosed();
@@ -241,7 +242,7 @@ export class AIBrowserAgent {
 				throw new Error('The page has been closed before the agent started.');
 			}
 
-			while (!taskCompleted && iteration < MAX_ITERATIONS) {
+			while (!taskCompleted && iteration < this.maxRetries) {
 				const isPageClosed = this.page.isClosed();
 				if (isPageClosed) {
 					console.error('The page has been closed during the agent execution.');
@@ -371,7 +372,7 @@ export class AIBrowserAgent {
 				}
 			}
 
-			if (iteration >= MAX_ITERATIONS) {
+			if (iteration >= this.maxRetries) {
 				console.warn(`Max iterations reached.`);
 			}
 		} catch (error) {
@@ -380,7 +381,12 @@ export class AIBrowserAgent {
 			if (this.recorder) {
 				this.recorder.stop();
 				analysisResult = await this.analyzer.analyze(this.recorder.getEvents(), this.userTask);
-				this.lastRecordingPath = this.recorder.save(this.userTask, this.initialUrl, analysisResult);
+				this.lastRecordingPath = this.recorder.save(
+					this.userTask,
+					this.initialUrl,
+					this.maxRetries,
+					analysisResult,
+				);
 			}
 			if (this.browserContext) {
 				console.log('Browser agent finished. Closing browser.');

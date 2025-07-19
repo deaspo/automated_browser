@@ -56,7 +56,7 @@ export class AIAgentBrowserRecorder {
 	 * @param baseUrl - The base URL of the recorded site, used for the filename.
 	 * @returns The path to the saved recording file.
 	 */
-	public save(task: string, baseUrl: string, analysis: AnalysisResult | null): string {
+	public save(task: string, baseUrl: string, maxRetries: number, analysis: AnalysisResult | null): string {
 		if (this.events.length === 0) {
 			console.warn('No events recorded, nothing to save.');
 
@@ -92,6 +92,7 @@ export class AIAgentBrowserRecorder {
 			task,
 			baseUrl,
 			timestamp: timestamp.toISOString(),
+			maxRetries,
 			summary: analysis?.summary || 'Analysis failed or was not run.',
 			similarityScore: analysis?.similarityScore || 0,
 			reasoning: analysis?.reasoning || 'N/A',

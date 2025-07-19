@@ -28,15 +28,15 @@ app.get('/', (req, res) => {
  * Expects a JSON body with "task" and "url" properties.
  */
 app.post('/start-agent', async (req, res) => {
-	const { task, url } = req.body;
-	if (!task || !url) {
-		return res.status(400).json({ message: 'Task and URL are required.' });
+	const { task, url, maxRetries } = req.body;
+	if (!task || !url || !maxRetries) {
+		return res.status(400).json({ message: 'Task, URL, and Max Retries are required.' });
 	}
 
 	console.log(`Received task: "${task}" for URL: ${url}`);
 
 	try {
-		const agent = new AIBrowserAgent(task, url);
+		const agent = new AIBrowserAgent(task, url, parseInt(maxRetries, 10));
 		await agent.run();
 		res.status(200).json({ message: 'Agent finished task successfully.' });
 	} catch (err: any) {
@@ -142,6 +142,8 @@ app.get('/download/:filename', async (req, res) => {
 				Task: infoJson.task,
 				URL: infoJson.baseUrl,
 				Timestamp: infoJson.timestamp,
+				// eslint-disable-next-line camelcase
+				Max_Retries: infoJson.maxRetries,
 				Summary: infoJson.summary,
 				// eslint-disable-next-line camelcase
 				Similarity_Score: `${infoJson.similarityScore || 0}/10`,

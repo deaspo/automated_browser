@@ -65,6 +65,10 @@ export const getHomePageHtml = () => `
                     <label for="url">Initial URL</label>
                     <input type="url" id="url" name="url" placeholder="e.g., https://www.google.com" required>
                 </div>
+                <div class="form-group">
+                    <label for="maxRetries">Max Iterations (Retries)</label>
+                    <input type="number" id="maxRetries" name="maxRetries" value="15" min="1" max="50" required>
+                </div>
                 <button type="submit" class="btn">Start Agent</button>
             </form>
             <div id="status" class="status"></div>
@@ -105,6 +109,7 @@ export const getHomePageHtml = () => `
                 e.preventDefault();
                 const task = document.getElementById('task').value;
                 const url = document.getElementById('url').value;
+                const maxRetries = document.getElementById('maxRetries').value;
 
                 statusDiv.textContent = 'Agent is running... This may take a few minutes. Please wait.';
                 statusDiv.style.display = 'block';
@@ -114,7 +119,7 @@ export const getHomePageHtml = () => `
                     const response = await fetch('/start-agent', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ task, url }),
+                        body: JSON.stringify({ task, url, maxRetries }),
                     });
                     const result = await response.json();
                     statusDiv.textContent = result.message;
