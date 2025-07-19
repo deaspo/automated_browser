@@ -1,6 +1,112 @@
-## AI Browser Agent: Sample Test Cases
+# **AI Browser Automation Agent & Analyzer**
 
-Here is a collection of diverse tasks to simulate various user behaviors and test the capabilities and robustness of your AI agent. These scenarios cover e-commerce, information retrieval, security simulations, and complex user workflows.
+This project is an advanced web automation tool that uses an AI agent to perform tasks in a browser, records the session, and then uses a second AI agent to analyze and score the performance of the first. It's all managed through a clean, modern web interface.
+
+## **Features**
+
+- **AI-Powered Browser Agent**: Give the agent a high-level task (e.g., "Find the cheapest flight to London") and an initial URL, and it will use AI to navigate the web and attempt to complete the objective.
+- **Session Recording**: Every agent session is automatically recorded using rrweb, capturing all DOM events and interactions.
+- **AI-Powered** Performance **Analysis**: After a task is complete, a second AI "analyzer" agent reviews the recording and scores how well the browser agent performed against the original task, providing a summary and reasoning.
+- **Web Dashboard**: A user-friendly web UI built with Express.js to:
+    - Start new agent tasks.
+    - View a paginated list of all past recordings.
+    - See the performance summary and similarity score for each session.
+    - Replay any recorded session in the browser.
+    - Download a zip archive containing the recording file (.agrec) and a metadata file with the task details and analysis results.
+- **Token Optimization**: The agent intelligently summarizes web page content before sending it to the LLM, significantly reducing token usage and cost.
+
+## **Technology Stack**
+
+- **Backend**: Node.js, Express.js
+- **Language**: TypeScript
+- **Browser Automation**: Playwright
+- **AI**: Azure OpenAI API
+- **Session Recording/Replay**: rrweb
+- **File Archiving**: JSZip
+
+## **Setup and Installation**
+
+Follow these steps to get the project running on your local machine.
+
+### **1\. Clone the Repository**
+
+```
+git clone \<your-repository-url\>
+cd \<your-project-directory\>
+```
+
+### **2\. Install Dependencies**
+
+Install all the required npm packages.
+
+```
+npm install
+```
+
+### **3\. Set Up Environment Variables**
+
+Create a .env file in the root of the project directory. This file will store your Azure OpenAI credentials.
+
+.env file
+
+```
+AZURE_OPENAI_API_KEY="YOUR_AZURE_OPENAI_API_KEY_HERE"
+AZURE_OPENAI_RESOURCE_NAME="YOUR_AZURE_OPENAI_RESOURCE_NAME_HERE"
+AZURE_OPENAI_DEPLOYMENT_NAME="YOUR_AZURE_OPENAI_DEPLOYMENT_NAME_HERE"
+AZURE_OPENAI_API_VERSION="YOUR_AZURE_OPENAI_API_VERSION_HERE"
+```
+
+Replace the placeholder values with your actual Azure credentials.
+
+The final EndPoint URL will be read as follows:
+
+```
+`https://${AZURE_OPENAI_RESOURCE_NAME}.openai.azure.com/openai/deployments/${AZURE_OPENAI_DEPLOYMENT_NAME}/chat/completions?api-version=${AZURE_OPENAI_API_VERSION}`
+```
+
+## **How to Run**
+
+Once the setup is complete, you can start the web server.
+
+### **Development Mode**
+
+This command uses ts-node to run the TypeScript files directly, which is great for development as it doesn't require a separate build step.
+
+```
+npm run dev
+```
+
+### **Production Mode**
+
+This command first compiles the TypeScript code into JavaScript in the dist directory and then runs the compiled code.
+
+```
+npm run build
+npm start
+```
+
+After running either command, you will see the following message in your console:
+
+AI Browser Agent Dashboard running at http://localhost:3000  
+Open this URL in your browser to start.
+
+## **How to Use the Web UI**
+
+1. **Open the Dashboard**: Navigate to http://localhost:3000 in your web browser.
+2. **Start a Task**:
+    - In the "Start a New Task" card, enter a detailed task description in the textarea.
+    - Provide the initial URL for the agent to start on.
+    - Click the "Start Agent" button. A Playwright browser window will open, and the agent will begin its work.
+3. **Monitor Progress**: You can see the agent's progress and decisions logged in the console where you started the application.
+4. **View Recordings**: Once the agent has finished, the "Session Recordings & Analysis" table will update automatically.
+    - The table is paginated, showing 5 recordings per page.
+    - You can see the filename, a summary of the agent's actions, and its performance score.
+5. **Replay a Session**: Click the "Replay" button on any recording to open a new browser tab that plays back the entire session.
+6. **Download a Session**: Click the "Download" button to save a .zip file containing the .vbrec recording and a agent_metadata.txt file with the task details and analysis.
+
+## **Sample Test Cases**
+
+Use these diverse scenarios to test the agent's capabilities.
 
 | Category          | User Persona        | Task Description                                                                                                                                                                                                                              | Suggested Website                         |
 | :---------------- | :------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------- |
