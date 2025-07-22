@@ -86,7 +86,7 @@ export class AIBrowserAgent {
 	}
 
 	/**
-	 * **OPTIMIZATION**: Instead of getting the whole HTML, this function executes a script
+	 * Instead of getting the whole HTML, this function executes a script
 	 * on the page to tag interactive elements and return a simplified string of them.
 	 * This drastically reduces token count.
 	 */
