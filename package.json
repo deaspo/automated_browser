@@ -12,7 +12,8 @@
 		"format": "prettier --write . --cache --no-editorconfig --log-level silent",
 		"lint": "eslint --cache . --ext .ts",
 		"lint-fix": "npm run lint -- --fix",
-		"fix": "npm run format && npm run lint-fix"
+		"fix": "npm run format && npm run lint-fix",
+		"postinstall": "npx playwright install"
 	},
 	"lint-staged": {
 		"*": [

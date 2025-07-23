@@ -34,7 +34,7 @@ export class AIAgentBrowserReplay {
 
 			const browser = await chromium.launch({ headless: false });
 			const page = await browser.newPage();
-			await page.goto(replayUrl);
+			await page.goto(replayUrl, { waitUntil: 'domcontentloaded', timeout: 60000 });
 
 			page.on('close', () => {
 				console.log('Replay browser closed. Shutting down server.');
