@@ -63,7 +63,7 @@ export class AIAgentBrowserRecorder {
 			return '';
 		}
 
-		const recordingsDir = path.join(__dirname, '../recordings');
+		const recordingsDir = path.join(__dirname, '../../recordings');
 		if (!fs.existsSync(recordingsDir)) {
 			fs.mkdirSync(recordingsDir);
 		}

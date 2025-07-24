@@ -212,6 +212,18 @@ export class AIBrowserAgent {
 				headless: false,
 				bypassCSP: true,
 				colorScheme: 'dark',
+				args: [
+					'--disable-gpu',
+					'--no-sandbox',
+					'--disable-setuid-sandbox',
+					'--disable-dev-shm-usage',
+					'--disable-blink-features=AutomationControlled',
+					'--start-maximized',
+					'--disable-infobars',
+					'--start-maximized',
+					'--disable-sync',
+					'--disable-default-apps',
+				],
 			});
 			this.page = await this.browserContext.newPage();
 
@@ -231,7 +243,24 @@ export class AIBrowserAgent {
 
 			console.log(`Starting agent with task: "${this.userTask}"`);
 			console.log(`Navigating to initial URL: ${this.initialUrl}`);
-			await this.page.goto(this.initialUrl, { waitUntil: 'domcontentloaded', timeout: 60000 });
+
+			const maxNavigationRetries = 3;
+			for (let attempt = 1; attempt <= maxNavigationRetries; attempt++) {
+				try {
+					await this.page.goto(this.initialUrl, { waitUntil: 'domcontentloaded', timeout: 60000 });
+					break; // Exit loop if navigation is successful
+				} catch (error) {
+					console.error(`Navigation attempt ${attempt} failed:`, error);
+					if (attempt === maxNavigationRetries) {
+						throw new Error(
+							`Failed to navigate to ${this.initialUrl} after ${maxNavigationRetries} attempts.`,
+						);
+					}
+					console.warn(`Retrying navigation (${attempt}/${maxNavigationRetries})...`);
+					// eslint-disable-next-line no-promise-executor-return
+					await new Promise((resolve) => setTimeout(resolve, 2000)); // Wait before retrying
+				}
+			}
 
 			let taskCompleted = false;
 			let iteration = 0;

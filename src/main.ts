@@ -13,7 +13,7 @@ const port = 3000;
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
-const recordingsDir = path.join(__dirname, '../dist/recordings');
+const recordingsDir = path.join(__dirname, '../recordings');
 if (!fs.existsSync(recordingsDir)) {
 	fs.mkdirSync(recordingsDir);
 }
