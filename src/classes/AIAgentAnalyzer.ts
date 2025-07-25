@@ -31,7 +31,7 @@ export class AIAgentAnalyzer {
 		console.log('Starting analysis of the recorded session...');
 
 		const preprocessedEvents = events
-			.slice(0, 100)
+			//.slice(0, 100)
 			.map((e: any) => {
 				try {
 					const eventSummary: any = { type: e.type };
@@ -42,7 +42,7 @@ export class AIAgentAnalyzer {
 						eventSummary.href = e.data.href;
 					}
 					if (e.data && e.data.text) {
-						eventSummary.text = e.data.text.slice(0, 80);
+						eventSummary.text = e.data.text;
 					}
 
 					return eventSummary;
