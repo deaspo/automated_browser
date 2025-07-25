@@ -20,6 +20,10 @@ interface AgentAction {
 	reason: string;
 }
 
+interface AgentActionSequence {
+	actions: AgentAction[];
+}
+
 interface FailedActionInfo {
 	message: string;
 	actionDetails: Omit<AgentAction, 'reason'>;
@@ -98,17 +102,15 @@ export class AIBrowserAgent {
 		const interactiveTags = ['a', 'button', 'input', 'textarea', 'select', '[role="button"]', '[role="link"]'];
 		const simplifiedHtml = await this.page.evaluate((tags) => {
 			const elements = Array.from(document.querySelectorAll(tags.join(', ')));
-			elements.forEach((el, i) => {
-				el.setAttribute('data-ai-id', i.toString());
-			});
 
 			return elements
-				.map((el) => {
+				.map((el, i) => {
+					el.setAttribute('data-ai-id', i.toString());
 					const tagName = el.tagName.toLowerCase();
 					const text = el.textContent?.trim().replace(/\s+/g, ' ').slice(0, 100) || '';
 					const name = el.getAttribute('name') || '';
 
-					return `<${tagName} data-ai-id="${el.getAttribute('data-ai-id')}" name="${name}">${text}</${tagName}>`;
+					return `<${tagName} data-ai-id="${i}" name="${name}">${text}</${tagName}>`;
 				})
 				.join('\n');
 		}, interactiveTags);
@@ -121,25 +123,33 @@ export class AIBrowserAgent {
 	 * @param {string} promptText - The text prompt to send to the LLM.
 	 * @returns {Promise<AgentAction | null>} The parsed JSON response from the LLM, or null if an error occurs.
 	 */
-	private async getAgentAction(promptText: string): Promise<AgentAction | null> {
+	private async getAgentAction(promptText: string): Promise<AgentActionSequence | null> {
 		const systemMessage = `
         You are an AI agent controlling a web browser. Your goal is to complete tasks given by the user.
 		You will be given a simplified view of the page's interactive elements. Each element has a unique 'data-ai-id' attribute. You MUST use this for your CSS selector (e.g., "[data-ai-id='5']").
 
-        You must respond with a JSON object that strictly adheres to the following schema.
+		To perform complex tasks like filling out a form, you can return a sequence of actions.
+
+        You must respond with a JSON object that strictly adheres to the following schema. The root object must contain an "actions" key, which is an array of action objects.
 
         JSON Schema for your response:
         {
-          "action": "click" | "type" | "navigate" | "scroll" | "wait" | "done",
-          "selector": "CSS selector (preferably using [data-ai-id='...']) for click/type/scroll (e.g., #id, .class, tag, [attribute=value])", // Required for click, type, scroll
-          "value": "Text to type (for 'type' action) | 'up'/'down'/'<pixels>' (for 'scroll' action) | milliseconds (for 'wait' action)", // Required for type, scroll, wait
-          "url": "URL to navigate to (for 'navigate' action)", // Required for navigate
-          "reason": "A brief explanation for why you chose this action." // Always required
+            "actions": [
+				{
+					"action": "click" | "type" | "navigate" | "scroll" | "wait" | "done",
+					"selector": "CSS selector (preferably using [data-ai-id='...']) for click/type/scroll (e.g., #id, .class, tag, [attribute=value])", // Required for click, type, scroll
+					// "value": "Text to type (for 'type' action) | 'up'/'down'/'<pixels>' (for 'scroll' action) | milliseconds (for 'wait' action)", // Required for type, scroll, wait
+					// "url": "URL to navigate to (for 'navigate' action)", // Required for navigate
+					// "reason": "A brief explanation for why you chose this action." // Always required
+				}
+			]
         }
 		
 		This JSON will be parsed directly by the automation script. Do not include any other text or formatting outside the JSON.
 
         Important considerations:
+		- For simple tasks, the "actions" array can contain just one action object.
+		- For multi-step tasks (like login), provide an array of sequential actions (e.g., type username, type password, click submit).
 		- Use the 'data-ai-id' for selectors whenever possible. It is stable.
         - If you need to click an element, provide its CSS selector.
         - If you need to type into an input field, provide its CSS selector and the text to type.
@@ -183,7 +193,7 @@ export class AIBrowserAgent {
 				const jsonString = result.choices[0].message.content;
 				console.log('Azure OpenAI API raw response:', jsonString);
 				try {
-					return JSON.parse(jsonString) as AgentAction;
+					return JSON.parse(jsonString) as AgentActionSequence;
 				} catch (parseError) {
 					console.error('Failed to parse Azure OpenAI API response JSON:', parseError);
 
@@ -309,95 +319,100 @@ export class AIBrowserAgent {
 
 				prompt += `\nWhat is your next action?`;
 
-				const actionResponse = await this.getAgentAction(prompt);
-
-				if (!actionResponse) {
-					console.error('Failed to get a valid action from the AI. Aborting.');
-					break;
+				const actionResponses = await this.getAgentAction(prompt);
+				if (!actionResponses || !actionResponses.actions || actionResponses.actions.length === 0) {
+					console.error('AI failed to provide a valid action sequence. Trying again.');
+					continue;
 				}
 
-				const { action, selector, value, url, reason } = actionResponse;
-				console.log(
-					`AI decided: Action=${action}, Selector=${selector || 'N/A'}, Value=${value || 'N/A'}, URL=${url || 'N/A'}`,
-				);
-				console.log(`Reason: ${reason}`);
+				for (const actionResponse of actionResponses.actions) {
+					const { action, selector, value, url, reason } = actionResponse;
+					console.log(
+						`AI decided: Action=${action}, Selector=${selector || 'N/A'}, Value=${value || 'N/A'}, URL=${url || 'N/A'}`,
+					);
+					console.log(`Reason: ${reason}`);
 
-				try {
-					switch (action) {
-						case 'click':
-							if (!selector) {
-								throw new Error('Click action requires a selector.');
-							}
-							await this.page.waitForSelector(selector, {
-								state: 'visible',
-								timeout: 1000,
-							});
-							await Promise.all([
-								this.page
-									.waitForNavigation({
-										waitUntil: 'domcontentloaded',
-										timeout: 10000,
-									})
-									.catch(() => null),
-								this.page.click(selector),
-							]);
-							break;
-
-						case 'type':
-							if (!selector || value === undefined) {
-								throw new Error('Type action requires a selector and a value.');
-							}
-							await this.page.waitForSelector(selector, {
-								state: 'visible',
-								timeout: 1000,
-							});
-							await this.page.fill(selector, value);
-							break;
-
-						case 'navigate':
-							if (!url) {
-								throw new Error('Navigate action requires a URL.');
-							}
-							await this.page.goto(url, { waitUntil: 'domcontentloaded' });
-							break;
-
-						case 'scroll':
-							if (value === 'down') {
-								await this.page.evaluate(() => window.scrollBy(0, window.innerHeight));
-							} else if (value === 'up') {
-								await this.page.evaluate(() => window.scrollBy(0, -window.innerHeight));
-								// eslint-disable-next-line no-negated-condition
-							} else if (!isNaN(parseInt(value || ''))) {
-								await this.page.evaluate((p) => window.scrollBy(0, p), parseInt(value!, 10));
-							} else {
-								throw new Error('Invalid scroll value.');
-							}
-							break;
-
-						case 'wait':
-							{
-								const waitTime = parseInt(value || '1000');
-								if (isNaN(waitTime)) {
-									throw new Error('Wait action requires a numeric value.');
+					try {
+						switch (action) {
+							case 'click':
+								if (!selector) {
+									throw new Error('Click action requires a selector.');
 								}
-								await this.page.waitForTimeout(waitTime);
-							}
-							break;
+								await this.page.waitForSelector(selector, {
+									state: 'visible',
+									timeout: 1000,
+								});
+								await Promise.all([
+									this.page
+										.waitForNavigation({
+											waitUntil: 'domcontentloaded',
+											timeout: 10000,
+										})
+										.catch(() => null),
+									this.page.click(selector),
+								]);
+								break;
 
-						case 'done':
-							taskCompleted = true;
-							break;
+							case 'type':
+								if (!selector || value === undefined) {
+									throw new Error('Type action requires a selector and a value.');
+								}
+								await this.page.waitForSelector(selector, {
+									state: 'visible',
+									timeout: 1000,
+								});
+								await this.page.fill(selector, value);
+								break;
 
-						default:
-							throw new Error(`Unknown action: ${action}`);
+							case 'navigate':
+								if (!url) {
+									throw new Error('Navigate action requires a URL.');
+								}
+								await this.page.goto(url, { waitUntil: 'domcontentloaded' });
+								break;
+
+							case 'scroll':
+								if (value === 'down') {
+									await this.page.evaluate(() => window.scrollBy(0, window.innerHeight));
+								} else if (value === 'up') {
+									await this.page.evaluate(() => window.scrollBy(0, -window.innerHeight));
+									// eslint-disable-next-line no-negated-condition
+								} else if (!isNaN(parseInt(value || ''))) {
+									await this.page.evaluate((p) => window.scrollBy(0, p), parseInt(value!, 10));
+								} else {
+									throw new Error('Invalid scroll value.');
+								}
+								break;
+
+							case 'wait':
+								{
+									const waitTime = parseInt(value || '1000');
+									if (isNaN(waitTime)) {
+										throw new Error('Wait action requires a numeric value.');
+									}
+									await this.page.waitForTimeout(waitTime);
+								}
+								break;
+
+							case 'done':
+								taskCompleted = true;
+								break;
+
+							default:
+								console.warn(`Unknown action: ${action}`);
+						}
+						if (taskCompleted) {
+							console.log('Task completed successfully.');
+							break;
+						}
+						await this.page.waitForTimeout(500);
+					} catch (actionError: any) {
+						console.error(`Error performing action '${action}':`, actionError.message);
+						lastError = {
+							message: actionError.message,
+							actionDetails: { action, selector, value, url },
+						};
 					}
-					await this.page.waitForTimeout(500);
-				} catch (actionError: any) {
-					console.error(`Error performing action '${action}':`, actionError.message);
-					lastError = {
-						message: actionError.message,
-						actionDetails: { action, selector, value, url },
-					};
 				}
 			}
 
