@@ -137,10 +137,10 @@ export class AIBrowserAgent {
             "actions": [
 				{
 					"action": "click" | "type" | "navigate" | "scroll" | "wait" | "done",
-					"selector": "CSS selector (preferably using [data-ai-id='...']) for click/type/scroll (e.g., #id, .class, tag, [attribute=value])", // Required for click, type, scroll
-					// "value": "Text to type (for 'type' action) | 'up'/'down'/'<pixels>' (for 'scroll' action) | milliseconds (for 'wait' action)", // Required for type, scroll, wait
-					// "url": "URL to navigate to (for 'navigate' action)", // Required for navigate
-					// "reason": "A brief explanation for why you chose this action." // Always required
+					"selector": "CSS selector (preferably using [data-ai-id='...']) for click/type/scroll (e.g., #id, .class, tag, [attribute=value])", // Required for click, type, scroll,
+					"value": "Text to type (for 'type' action) | 'up'/'down'/'<pixels>' (for 'scroll' action) | milliseconds (for 'wait' action)", // Required for type, scroll, wait,
+					"url": "URL to navigate to (for 'navigate' action)", // Required for navigate,
+					"reason": "A brief explanation for why you chose this action." // Always required,
 				}
 			]
         }
@@ -233,7 +233,9 @@ export class AIBrowserAgent {
 					'--start-maximized',
 					'--disable-sync',
 					'--disable-default-apps',
+					'--disable-infobars',
 				],
+				ignoreDefaultArgs: ['--enable-automation'],
 			});
 			this.page = await this.browserContext.newPage();
 
