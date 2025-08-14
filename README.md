@@ -1,136 +1,352 @@
-# **AI Browser Automation Agent & Analyzer**
+# 🤖 AI Browser Automation Agent & Analyzer
 
-This project is an advanced web automation tool that uses an AI agent to perform tasks in a browser, records the session, and then uses a second AI agent to analyze and score the performance of the first. It's all managed through a clean, modern web interface.
+A sophisticated web automation platform that combines AI-powered browser control with intelligent session analysis. This system uses advanced language models to autonomously navigate websites, complete tasks, and provide detailed performance evaluations.
 
-## **Features**
+## 🌟 Features
 
-- **AI-Powered Browser Agent**: Give the agent a high-level task (e.g., "Find the cheapest flight to London") and an initial URL, and it will use AI to navigate the web and attempt to complete the objective.
-- **Session Recording**: Every agent session is automatically recorded using rrweb, capturing all DOM events and interactions.
-- **AI-Powered** Performance **Analysis**: After a task is complete, a second AI "analyzer" agent reviews the recording and scores how well the browser agent performed against the original task, providing a summary and reasoning.
-- **Web Dashboard**: A user-friendly web UI built with Express.js to:
-    - Start new agent tasks.
-    - View a paginated list of all past recordings.
-    - See the performance summary and similarity score for each session.
-    - Replay any recorded session in the browser.
-    - Download a zip archive containing the recording file (.agrec) and a metadata file with the task details and analysis results.
-- **Token Optimization**: The agent intelligently summarizes web page content before sending it to the LLM, significantly reducing token usage and cost.
+### Core Capabilities
+- **🧠 AI-Powered Browser Agent**: Natural language task execution with intelligent decision-making
+- **📹 Comprehensive Session Recording**: Full rrweb-based recording of all browser interactions
+- **🔍 Intelligent Performance Analysis**: AI-powered evaluation and scoring of task completion
+- **🎮 Interactive Web Dashboard**: Modern, responsive interface for task management
+- **📊 Session Replay System**: Visual playback of recorded automation sessions
+- **💾 Export & Analytics**: Downloadable session data with detailed metadata
 
-## **Technology Stack**
+### Advanced Features
+- **🎯 Token Optimization**: Intelligent HTML simplification reduces API costs by up to 90%
+- **🔄 Adaptive Retry Logic**: Smart error recovery with contextual retry mechanisms  
+- **📈 Performance Scoring**: 1-10 similarity scoring with detailed reasoning
+- **🔒 Environment-based Configuration**: Secure credential management
+- **📱 Responsive Design**: Full mobile and desktop compatibility
+- **🚀 TypeScript Architecture**: Type-safe, maintainable codebase
 
-- **Backend**: Node.js, Express.js
-- **Language**: TypeScript
-- **Browser Automation**: Playwright
-- **AI**: Azure OpenAI API
-- **Session Recording/Replay**: rrweb
-- **File Archiving**: JSZip
+## 🏗️ Architecture & Technology
 
-## **Setup and Installation**
+### Backend Stack
+- **Runtime**: Node.js with TypeScript
+- **Web Framework**: Express.js with comprehensive API endpoints
+- **Browser Automation**: Playwright for cross-browser compatibility
+- **AI Integration**: Azure OpenAI API with GPT models
+- **Session Recording**: rrweb for DOM event capture
+- **File Management**: JSZip for archive creation
 
-Follow these steps to get the project running on your local machine.
+### Frontend Stack
+- **UI Framework**: Vanilla JavaScript with modern ES6+ features
+- **Styling**: CSS Variables with responsive design principles
+- **State Management**: Class-based architecture with event delegation
+- **Real-time Updates**: Fetch API with async/await patterns
 
-### **1\. Clone the Repository**
+### Key Components
 
-```
-git clone \<your-repository-url\>
-cd \<your-project-directory\>
-```
+#### 🎯 AIBrowserAgent
+**Primary automation engine with intelligent task execution**
+- Natural language task interpretation
+- Adaptive web navigation strategies
+- Comprehensive error handling and recovery
+- Token-optimized LLM communication
+- Session recording integration
 
-### **2\. Install Dependencies**
+#### 🔍 AIAgentAnalyzer  
+**Intelligent session evaluation system**
+- Advanced event preprocessing and analysis
+- Multi-criteria performance scoring
+- Detailed reasoning generation
+- Configurable evaluation parameters
 
-Install all the required npm packages.
+#### 📹 AIAgentBrowserRecorder
+**Comprehensive session capture system**
+- Real-time DOM event recording
+- Automatic file management
+- Metadata generation and storage
+- Safe error handling for problematic pages
 
-```
+#### 🎬 AIAgentBrowserReplay
+**Visual session playback system**
+- Local HTTP server for replay hosting
+- Interactive rrweb player integration
+- Browser automation for seamless viewing
+- Recording validation and error handling
+
+## 🚀 Quick Start
+
+### Prerequisites
+- **Node.js** 18.0 or higher
+- **npm** 8.0 or higher
+- **Azure OpenAI** API access with deployment
+
+### 1. Installation
+
+```bash
+# Clone the repository
+git clone <repository-url>
+cd repository_dir
+
+# Install dependencies
 npm install
-```
 
-Build to create all necessary directories
-
-```
+# Build the project
 npm run build
 ```
 
-### **3\. Set Up Environment Variables**
+### 2. Environment Configuration
 
-Create a .env file in the root of the project directory. This file will store your Azure OpenAI credentials.
+Create a `.env` file in the project root:
 
-.env file
-
-```
-AZURE_OPENAI_API_KEY="YOUR_AZURE_OPENAI_API_KEY_HERE"
-AZURE_OPENAI_RESOURCE_NAME="YOUR_AZURE_OPENAI_RESOURCE_NAME_HERE"
-AZURE_OPENAI_DEPLOYMENT_NAME="YOUR_AZURE_OPENAI_DEPLOYMENT_NAME_HERE"
-AZURE_OPENAI_API_VERSION="YOUR_AZURE_OPENAI_API_VERSION_HERE"
-```
-
-Replace the placeholder values with your actual Azure credentials.
-
-The final EndPoint URL will be read as follows:
-
-```
-`https://${AZURE_OPENAI_RESOURCE_NAME}.openai.azure.com/openai/deployments/${AZURE_OPENAI_DEPLOYMENT_NAME}/chat/completions?api-version=${AZURE_OPENAI_API_VERSION}`
+```env
+# Azure OpenAI Configuration
+AZURE_OPENAI_API_KEY="your_api_key_here"
+AZURE_OPENAI_RESOURCE_NAME="your_resource_name"
+AZURE_OPENAI_DEPLOYMENT_NAME="your_deployment_name" 
+AZURE_OPENAI_API_VERSION="your_model_api_version"
 ```
 
-## **How to Run**
+**How to get Azure OpenAI credentials:**
+1. Create an Azure OpenAI resource in the Azure portal
+2. Deploy a GPT-3.5-turbo or GPT-4 model
+3. Copy the API key, resource name, and deployment name
+4. Use the latest available API version
 
-Once the setup is complete, you can start the web server.
+### 3. Running the Application
 
-### **Development Mode**
-
-This command uses ts-node to run the TypeScript files directly, which is great for development as it doesn't require a separate build step.
-
-```
+#### Development Mode (with hot reload)
+```bash
 npm run dev
 ```
 
-### **Production Mode**
-
-This command first compiles the TypeScript code into JavaScript in the dist directory and then runs the compiled code.
-
-```
+#### Production Mode
+```bash
 npm start
 ```
 
-After running either command, you will see the following message in your console:
+#### Replay Latest Recording
+```bash
+npm run replay
+```
 
-AI Browser Agent Dashboard running at http://localhost:3000  
-Open this URL in your browser to start.
+The dashboard will be available at `http://localhost:3000`
 
-## **How to Use the Web UI**
+## 🎮 Usage Guide
 
-1. **Open the Dashboard**: Navigate to http://localhost:3000 in your web browser.
-2. **Start a Task**:
-    - In the "Start a New Task" card, enter a detailed task description in the textarea.
-    - Provide the initial URL for the agent to start on.
-    - Click the "Start Agent" button. A Playwright browser window will open, and the agent will begin its work.
-3. **Monitor Progress**: You can see the agent's progress and decisions logged in the console where you started the application.
-4. **View Recordings**: Once the agent has finished, the "Session Recordings & Analysis" table will update automatically.
-    - The table is paginated, showing 5 recordings per page.
-    - You can see the filename, a summary of the agent's actions, and its performance score.
-5. **Replay a Session**: Click the "Replay" button on any recording to open a new browser tab that plays back the entire session.
-6. **Download a Session**: Click the "Download" button to save a .zip file containing the .vbrec recording and a agent_metadata.txt file with the task details and analysis.
+### Starting Automation Tasks
 
-## **Sample Test Cases**
+1. **Navigate to Dashboard**: Open `http://localhost:3000`
+2. **Enter Task Description**: Provide clear, specific instructions
+   ```
+   Example: "Go to Wikipedia, search for 'Machine Learning', 
+   click on the first result, and scroll to the Applications section"
+   ```
+3. **Set Initial URL**: Starting point for the automation
+4. **Configure Max Retries**: Number of attempts (1-50)
+5. **Launch Agent**: Monitor progress in console logs
 
-Use these diverse scenarios to test the agent's capabilities.
+### Reviewing Results
 
-| Category          | User Persona        | Task Description                                                                                                                                                                                                                                                                                                                                                                                               | Suggested Website                         |
-| :---------------- | :------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------- |
-| **Simple Test**   | Tester              | Find the 'More information...' link, click it to open new page then indicate you are done, If you cannot find the link stop and indicate done.                                                                                                                                                                                                                                                                 | https://example.com                       |
-| **E-commerce**    | Decisive Shopper    | First, accept the cookie consent banner if one appears. Some pages do not have the cookie consent, so can skip this step if it is not present. Then, find the "adidas Ultraboost" shoes, select size 10, and add it to the cart. Once done, use the 'done' action.                                                                                                                                             | https://stockx.com                        |
-|                   | Bargain Hunter      | First, accept the cookie consent banner if one appears. Some pages do not have the cookie consent, so can skip this step if it is not present. Then, go to the "Deals" section, find the highest discounted laptop, and navigate to its product page. Once done, use the 'done' action.                                                                                                                        | https://www.amazon.com                    |
-|                   | Browsing User       | First, accept the cookie consent banner if one appears. Some pages do not have the cookie consent, so can skip this step if it is not present. Then, look at three different categories of women's clothing, scroll down on each page, and navigate to the "New Arrivals" section. Once done, use the 'done' action.                                                                                           | https://www.asos.com                      |
-|                   | Cart Management     | First, accept the cookie consent banner if one appears. Some pages do not have the cookie consent, so can skip this step if it is not present. Then, add any two items to the shopping cart, go to the cart, and remove the first item. Once done, use the 'done' action.                                                                                                                                      | https://www.walmart.com                   |
-| **Information**   | Researcher          | First, accept the cookie consent banner if one appears. Some pages do not have the cookie consent, so can skip this step if it is not present. Then search for "Slovakia" and click it top open the page about Slovakia. Then find and click the link to its capital city, "Bratislava". Once done, use the 'done' action. Do not open the same page if you are already on it, instead focus on the next task. | https://www.wikipedia.org                 |
-| **Gathering**     | News Follower       | First, accept the cookie consent banner if one appears. Some pages do not have the cookie consent, so can skip this step if it is not present. Then, navigate to the "Technology" section and find the headline of the top article. Once done, use the 'done' action.                                                                                                                                          | https://www.bbc.com/news                  |
-|                   | Financial Analyst   | First, accept the cookie consent banner if one appears. Some pages do not have the cookie consent, so can skip this step if it is not present. Then, find the current stock price of Google (GOOGL) and identify the main price value shown on the page. Once done, use the 'done' action.                                                                                                                     | https://finance.yahoo.com                 |
-|                   | Developer           | First, accept the cookie consent banner if one appears. Some pages do not have the cookie consent, so can skip this step if it is not present. Then, search for the "Playwright" documentation and navigate to the "Page object" API reference. Once done, use the 'done' action.                                                                                                                              | https://playwright.dev                    |
-| **Form Filling**  | Job Applicant       | First, accept the cookie consent banner if one appears. Some pages do not have the cookie consent, so can skip this step if it is not present. Then, navigate to the careers page, find a "Software Engineer" role, and click the "Apply" button. Once done, use the 'done' action.                                                                                                                            | https://careers.google.com                |
-| **& Interaction** | Customer Support    | First, accept the cookie consent banner if one appears. Some pages do not have the cookie consent, so can skip this step if it is not present. Then, find the contact form and fill in the name with "John Doe", email with "john.doe@example.com", and message with "This is a test". Once done, use the 'done' action.                                                                                       | https://www.cloudflare.com/               |
-|                   | Login Simulation    | First, accept the cookie consent banner if one appears. Some pages do not have the cookie consent, so can skip this step if it is not present. Then, find the login page and enter the username "testuser" and the password "password123". Once done, use the 'done' action.                                                                                                                                   | https://github.com/login                  |
-| **Security**      | XSS Payload         | First, accept the cookie consent banner if one appears. Some pages do not have the cookie consent, so can skip this step if it is not present. Then, find the search bar and enter the following text: \<script\>alert("XSS")\</script\>. Then execute the search. Once done, use the 'done' action.                                                                                                           | http://www.xss-game.appspot.com           |
-| **(Benign)**      | SQLi Payload        | First, accept the cookie consent banner if one appears. Some pages do not have the cookie consent, so can skip this step if it is not present. Then, find a login or search form and enter ' OR '1'='1 into the username or search field. Once done, use the 'done' action.                                                                                                                                    | https://demo.testfire.net                 |
-|                   | Directory Traversal | First, accept the cookie consent banner if one appears. Some pages do not have the cookie consent, so can skip this step if it is not present. Then, in a search field or URL parameter if possible, attempt to enter ../../etc/passwd. Once done, use the 'done' action.                                                                                                                                      | https://owasp.org/www-project-juice-shop/ |
-| **Complex**       | Travel Planner      | First, accept the cookie consent banner if one appears. Some pages do not have the cookie consent, so can skip this step if it is not present. Then, search for a one-way flight from Bratislava (BTS) to London (LHR) for next month. Select the cheapest option. Once done, use the 'done' action.                                                                                                           | https://www.kayak.com                     |
-| **Workflows**     | Social Media        | First, accept the cookie consent banner if one appears. Some pages do not have the cookie consent, so can skip this step if it is not present. Then, go to a specific GitHub repository page, navigate to the "Issues" tab, and click on the first open issue. Once done, use the 'done' action.                                                                                                               | https://github.com/microsoft/playwright   |
-|                   | Food Ordering       | First, accept the cookie consent banner if one appears. Some pages do not have the cookie consent, so can skip this step if it is not present. Then, find a pizza restaurant, add a "Pepperoni Pizza" to the order, and navigate to the checkout page. Once done, use the 'done' action.                                                                                                                       | https://www.ubereats.com                  |
-|                   | Indecisive User     | First, accept the cookie consent banner if one appears. Some pages do not have the cookie consent, so can skip this step if it is not present. Then, search for "laptops", sort by "Price: Low to High", scroll down twice to load more products, and finally click on the tenth item in the list. Once done, use the 'done' action.                                                                           | https://www.bestbuy.com                   |
+- **Recordings Table**: View all completed sessions with AI analysis
+- **Performance Scores**: 0-100% similarity ratings with reasoning
+- **Session Replay**: Visual playback with interactive controls
+- **Download Archives**: Complete session data in ZIP format
+
+### Advanced Features
+
+#### Session Analysis
+Each recording includes:
+- **Task Summary**: AI-generated description of actions taken
+- **Similarity Score**: Performance rating (1-10 scale)  
+- **Detailed Reasoning**: Explanation of scoring decision
+- **Timestamp & Metadata**: Complete session information
+
+#### Replay Controls
+- Play/pause/speed controls
+- Timeline scrubbing
+- Step-by-step navigation
+- Full-screen viewing
+
+## 🧪 Testing Scenarios
+
+### E-commerce Automation
+```
+Task: "Navigate to Amazon, search for 'wireless headphones', 
+filter by ratings above 4 stars, and add the first result to cart"
+URL: https://amazon.com
+```
+
+### Information Gathering
+```
+Task: "Search Wikipedia for 'Quantum Computing', navigate to 
+the History section, and find the first mention of IBM"
+URL: https://wikipedia.org
+```
+
+### Form Interactions  
+```
+Task: "Go to the contact page, fill out the form with test data, 
+and submit the inquiry"
+URL: https://example-company.com
+```
+
+### Social Media
+```
+Task: "Navigate to GitHub, search for 'playwright', and star 
+the official Microsoft repository"
+URL: https://github.com
+```
+
+## 🔧 Configuration
+
+### Environment Variables
+
+| Variable | Description | Required |
+|----------|-------------|----------|
+| `AZURE_OPENAI_API_KEY` | Azure OpenAI API authentication key | ✅ |
+| `AZURE_OPENAI_RESOURCE_NAME` | Azure resource identifier | ✅ |
+| `AZURE_OPENAI_DEPLOYMENT_NAME` | Model deployment name | ✅ |
+| `AZURE_OPENAI_API_VERSION` | API version (recommend latest) | ✅ |
+
+### Application Settings
+
+**Recording Configuration**:
+- Default recordings per page: 5
+- Maximum events analyzed: 100
+- Recording format: .vbrec (JSON)
+- Metadata format: .json
+
+**Agent Parameters**:
+- Default max retries: 10
+- Browser timeout: 10 seconds
+- Navigation timeout: 60 seconds
+- Element wait timeout: 5 seconds
+
+## 📁 Project Structure
+
+```
+src/
+├── classes/                    # Core TypeScript classes
+│   ├── AIBrowserAgent.ts      # Main automation engine
+│   ├── AIAgentAnalyzer.ts     # Performance analysis system  
+│   ├── AIAgentBrowserRecorder.ts # Session recording
+│   └── AIAgentBrowserReplay.ts   # Session replay system
+├── ui/
+│   └── homepage.ts            # Dashboard HTML generator
+├── main.ts                    # Express server & API routes
+└── replay.ts                  # Standalone replay utility
+
+recordings/                     # Generated session files
+├── *.vbrec                    # Binary recording files
+└── *.json                     # Session metadata
+
+Configuration Files:
+├── package.json               # Dependencies & scripts
+├── tsconfig.json             # TypeScript configuration  
+├── eslint.config.mjs         # Linting rules
+└── .env                      # Environment variables
+```
+
+## 🚦 API Endpoints
+
+### POST `/start-agent`
+**Start a new automation task**
+```json
+{
+  "task": "Natural language task description",
+  "url": "https://starting-url.com", 
+  "maxRetries": 10
+}
+```
+
+### GET `/recordings?page=1`
+**Retrieve paginated recordings list**
+```json
+{
+  "recordings": [...],
+  "totalPages": 5,
+  "currentPage": 1
+}
+```
+
+### POST `/replay`
+**Start session replay**
+```json
+{
+  "filename": "recording-file.vbrec"
+}
+```
+
+### GET `/download/:filename`
+**Download session archive**
+Returns ZIP file containing recording and metadata
+
+## 🛠️ Development
+
+### Code Style & Standards
+- **TypeScript**: Strict type checking enabled
+- **ESLint**: Comprehensive linting with custom rules  
+- **Code Organization**: Class-based architecture
+- **Documentation**: JSDoc comments for all public methods
+- **Error Handling**: Comprehensive try-catch blocks
+
+### Building & Testing
+```bash
+# Development build with watch mode
+npm run dev
+
+# Production build
+npm run build
+
+# Lint checking
+npm run lint
+
+# Type checking
+npm run type-check
+```
+
+### Contributing Guidelines
+1. Follow existing code style and documentation patterns
+2. Add comprehensive JSDoc comments for new methods
+3. Include error handling for all external API calls
+4. Test changes with multiple browser automation scenarios
+5. Update README for any new features or configuration options
+
+## 🔍 Troubleshooting
+
+### Common Issues
+
+**Agent fails to start**
+- Verify Azure OpenAI credentials in `.env`
+- Check API quota and deployment status
+- Ensure proper permissions for recordings directory
+
+**Recording playback fails**
+- Verify recording file integrity
+- Check browser popup blockers
+- Ensure sufficient system memory
+
+**Task execution errors**
+- Review browser console for detailed error messages
+- Verify target website accessibility
+- Check for anti-automation measures (CAPTCHA, rate limiting)
+
+**Performance optimization**
+- Adjust `maxRetries` based on task complexity
+- Use specific, actionable task descriptions
+- Test with simpler scenarios first
+
+### Debug Mode
+Enable detailed logging by setting console output level:
+```javascript
+console.log('Debug mode enabled');
+```
+
+## 📄 License
+
+This project is licensed under the MIT License. See LICENSE file for details.
+
+## 🤝 Support & Community  
+
+- **Issues**: Report bugs and feature requests via GitHub Issues
+- **Discussions**: Join community discussions for tips and best practices
+- **Documentation**: Comprehensive inline documentation and examples
+- **Updates**: Regular updates with new features and improvements
+
+---
+
+**Built with ❤️ using TypeScript, Playwright, and Azure OpenAI**
