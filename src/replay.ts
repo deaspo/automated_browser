@@ -12,12 +12,12 @@ interface RecordingFileInfo {
 
 /**
  * Standalone replay utility for browser automation session recordings.
- * 
+ *
  * This utility script automatically finds and replays the most recent browser
  * session recording from the recordings directory. It's designed for quick
  * debugging and review of the latest automation session without needing
  * to use the full web dashboard.
- * 
+ *
  * Key features:
  * - Automatic detection of the latest recording file
  * - Safe error handling for missing or corrupted files
@@ -32,12 +32,12 @@ class ReplayUtility {
 	/**
 	 * Finds the most recent .vbrec file in the recordings directory.
 	 * Uses file modification time to determine the latest recording.
-	 * 
+	 *
 	 * @returns The absolute path to the latest recording, or null if none are found
 	 */
 	public static findLatestRecording(): string | null {
 		const recordingsDir = path.join(__dirname, ReplayUtility.RECORDINGS_DIR_PATH);
-		
+
 		if (!fs.existsSync(recordingsDir)) {
 			console.error(`❌ Recordings directory not found: ${recordingsDir}`);
 			console.error('💡 Make sure you have run some automation sessions first.');
@@ -46,12 +46,15 @@ class ReplayUtility {
 		}
 
 		try {
-			const files = fs.readdirSync(recordingsDir)
+			const files = fs
+				.readdirSync(recordingsDir)
 				.filter((file) => file.endsWith(ReplayUtility.VBREC_EXTENSION))
-				.map((file): RecordingFileInfo => ({
-					name: file,
-					time: fs.statSync(path.join(recordingsDir, file)).mtime.getTime(),
-				}))
+				.map(
+					(file): RecordingFileInfo => ({
+						name: file,
+						time: fs.statSync(path.join(recordingsDir, file)).mtime.getTime(),
+					}),
+				)
 				.sort((a, b) => b.time - a.time);
 
 			if (files.length === 0) {
@@ -76,12 +79,12 @@ class ReplayUtility {
 	/**
 	 * Starts the replay of the most recent recording session.
 	 * Handles errors gracefully and provides user-friendly feedback.
-	 * 
+	 *
 	 * @returns Promise that resolves when the replay is successfully started
 	 */
 	public static startLatestReplay(): void {
 		console.log('🔍 Searching for the latest recorded session...');
-		
+
 		const latestRecording = ReplayUtility.findLatestRecording();
 
 		if (!latestRecording) {
@@ -96,9 +99,9 @@ class ReplayUtility {
 		try {
 			console.log(`🚀 Starting replay for: ${path.basename(latestRecording)}`);
 			console.log('🌐 Opening browser window...');
-			
+
 			const replayer = new AIAgentBrowserReplay(latestRecording);
-			
+
 			if (!replayer.isValidRecording()) {
 				console.error('❌ Recording file appears to be corrupted or invalid');
 
@@ -106,8 +109,10 @@ class ReplayUtility {
 			}
 
 			const recordingInfo = replayer.getRecordingInfo();
-			console.log(`📊 Recording contains ${recordingInfo.eventCount} events (${Math.round(recordingInfo.fileSize / 1024)}KB)`);
-			
+			console.log(
+				`📊 Recording contains ${recordingInfo.eventCount} events (${Math.round(recordingInfo.fileSize / 1024)}KB)`,
+			);
+
 			replayer.replay();
 			console.log('✅ Replay started successfully! Close the browser window to exit.');
 		} catch (error) {
@@ -144,7 +149,7 @@ function main(): void {
 	try {
 		// Show usage information
 		ReplayUtility.showUsage();
-		
+
 		// Start the replay
 		ReplayUtility.startLatestReplay();
 	} catch (error) {
