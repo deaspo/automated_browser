@@ -91,6 +91,7 @@ export class AIBrowserAgent {
 		'[role="button"]',
 		'[role="link"]',
 	];
+
 	private static readonly DEFAULT_TIMEOUT = 5000;
 	private static readonly NAVIGATION_TIMEOUT = 10000;
 	private static readonly MAX_TEXT_LENGTH = 100;
@@ -176,6 +177,7 @@ export class AIBrowserAgent {
 			return dom.serialize();
 		} catch (error) {
 			console.warn('Failed to parse HTML content:', error);
+
 			return htmlContent;
 		}
 	}
@@ -213,6 +215,7 @@ export class AIBrowserAgent {
 			return simplifiedHtml;
 		} catch (error) {
 			console.warn('Failed to get simplified HTML:', error);
+
 			return '';
 		}
 	}
@@ -232,7 +235,7 @@ export class AIBrowserAgent {
 				{ role: 'system', content: systemMessage },
 				{ role: 'user', content: promptText },
 			],
-			response_format: { type: 'json_object' },
+			response_format: { type: 'json_object' }, // eslint-disable-line camelcase
 		};
 
 		try {
@@ -249,12 +252,14 @@ export class AIBrowserAgent {
 			if (!response.ok) {
 				const errorText = await response.text();
 				console.error(`Azure OpenAI API error: ${response.status} - ${errorText}`);
+
 				return null;
 			}
 
 			return await this.parseOpenAIResponse(response);
 		} catch (error) {
 			console.error('Error communicating with Azure OpenAI API:', error);
+
 			return null;
 		}
 	}
@@ -315,12 +320,13 @@ Important considerations:
 				console.log('Azure OpenAI API raw response:', jsonString);
 
 				return JSON.parse(jsonString) as AgentActionSequence;
-			} else {
-				console.warn('Azure OpenAI API response structure unexpected:', result);
-				return null;
 			}
+			console.warn('Azure OpenAI API response structure unexpected:', result);
+
+			return null;
 		} catch (parseError) {
 			console.error('Failed to parse Azure OpenAI API response JSON:', parseError);
+
 			return null;
 		}
 	}
@@ -515,7 +521,7 @@ Important considerations:
 	 * @returns Promise that resolves when the task is complete or fails
 	 */
 	public async run(): Promise<void> {
-		let analysisResult: AnalysisResult | null = null;
+		const analysisResult: AnalysisResult | null = null;
 
 		try {
 			// Initialize browser and navigation
@@ -610,7 +616,9 @@ ${simplifiedHtml}
 
 		prompt += `\nWhat is your next action?`;
 
-		return await this.getAgentAction(prompt);
+		const agentAction = await this.getAgentAction(prompt);
+
+		return agentAction;
 	}
 
 	/**
