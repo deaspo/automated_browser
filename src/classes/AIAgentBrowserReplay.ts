@@ -5,11 +5,11 @@ import { AddressInfo } from 'net';
 
 /**
  * Browser session replay system that recreates recorded automation sessions.
- * 
+ *
  * This class provides the ability to replay previously recorded browser sessions
  * using the rrweb player. It creates a local HTTP server to host the replay
  * interface and opens a browser window to display the session playback.
- * 
+ *
  * Key features:
  * - Local HTTP server for serving replay content
  * - Integration with rrweb player for smooth playback
@@ -29,7 +29,7 @@ export class AIAgentBrowserReplay {
 
 	/**
 	 * Creates a new replay instance for the specified recording file
-	 * 
+	 *
 	 * @param recordingPath - Absolute path to the .vbrec recording file
 	 * @throws {Error} When the recording file does not exist or cannot be read
 	 */
@@ -39,28 +39,38 @@ export class AIAgentBrowserReplay {
 		}
 
 		this.recordingPath = recordingPath;
-		
+
 		try {
 			const content = fs.readFileSync(recordingPath, 'utf-8');
 			this.events = JSON.parse(content);
-			
+
 			if (!Array.isArray(this.events)) {
 				throw new Error('Recording file does not contain valid event array');
 			}
+
+			// Validate that we have enough events for rrweb replay
+			if (this.events.length < 2) {
+				throw new Error(
+					`Recording contains ${this.events.length} event(s), but rrweb requires at least 2 events for replay`,
+				);
+			}
 		} catch (error) {
-			throw new Error(`Failed to parse recording file: ${(error as Error).message}`);
+			if (error instanceof SyntaxError) {
+				throw new Error(`Invalid JSON in recording file: ${error.message}`);
+			}
+			throw error instanceof Error ? error : new Error(`Failed to parse recording file: ${String(error)}`);
 		}
 	}
 
 	/**
 	 * Starts the replay process by creating a local server and opening a browser.
 	 * The replay will continue until the user closes the browser window.
-	 * 
+	 *
 	 * @returns Promise that resolves when the replay setup is complete
 	 */
 	public replay(): void {
 		const server = this.createReplayServer();
-		
+
 		server.listen(0, AIAgentBrowserReplay.SERVER_HOST, async () => {
 			try {
 				const address = server.address() as AddressInfo;
@@ -79,7 +89,7 @@ export class AIAgentBrowserReplay {
 
 	/**
 	 * Creates and configures the HTTP server for serving replay content
-	 * 
+	 *
 	 * @returns HTTP server instance configured to serve the replay page
 	 * @private
 	 */
@@ -95,7 +105,7 @@ export class AIAgentBrowserReplay {
 	/**
 	 * Opens a browser window and navigates to the replay URL
 	 * Sets up event handlers for cleanup when the browser is closed
-	 * 
+	 *
 	 * @param replayUrl - Local server URL hosting the replay
 	 * @param server - HTTP server instance to close when done
 	 * @private
@@ -105,9 +115,9 @@ export class AIAgentBrowserReplay {
 		const page = await browser.newPage();
 
 		try {
-			await page.goto(replayUrl, { 
-				waitUntil: 'domcontentloaded', 
-				timeout: AIAgentBrowserReplay.BROWSER_TIMEOUT 
+			await page.goto(replayUrl, {
+				waitUntil: 'domcontentloaded',
+				timeout: AIAgentBrowserReplay.BROWSER_TIMEOUT,
 			});
 
 			// Set up cleanup when page is closed
@@ -127,7 +137,7 @@ export class AIAgentBrowserReplay {
 	/**
 	 * Generates the HTML content for the rrweb player interface.
 	 * Creates a complete web page with embedded rrweb player and recorded events.
-	 * 
+	 *
 	 * @returns Complete HTML document as a string
 	 * @private
 	 */
@@ -206,9 +216,34 @@ export class AIAgentBrowserReplay {
         try {
             const events = ${eventsJson};
             
-            if (!events || !Array.isArray(events) || events.length === 0) {
-                throw new Error('No events found in recording');
+            console.log('Raw events data:', events);
+            console.log('Events count:', events ? events.length : 0);
+            
+            if (!events || !Array.isArray(events)) {
+                throw new Error('Events data is not a valid array');
             }
+            
+            if (events.length === 0) {
+                throw new Error('Recording contains no events');
+            }
+            
+            if (events.length < 2) {
+                throw new Error(\`Recording contains only \${events.length} event(s). rrweb requires at least 2 events for replay.\`);
+            }
+            
+            // Validate first few events have required structure
+            const validEvents = events.filter(event => 
+                event && 
+                typeof event === 'object' && 
+                typeof event.type === 'number' && 
+                typeof event.timestamp === 'number'
+            );
+            
+            if (validEvents.length === 0) {
+                throw new Error('No valid rrweb events found in recording');
+            }
+            
+            console.log('Valid events found:', validEvents.length, 'out of', events.length);
             
             new rrwebPlayer({
                 target: document.querySelector('.rrplayer-wrapper'),
@@ -221,7 +256,7 @@ export class AIAgentBrowserReplay {
                 },
             });
             
-            console.log('Replay initialized with', events.length, 'events');
+            console.log('Replay initialized successfully');
         } catch (error) {
             console.error('Failed to initialize replay:', error);
             document.querySelector('.rrplayer-wrapper').innerHTML = 
@@ -230,7 +265,16 @@ export class AIAgentBrowserReplay {
                 '<p>Unable to load or parse the recording data.</p>' +
                 '<p style="font-family: monospace; background: #f8f9fa; padding: 10px; margin: 20px; border-radius: 4px;">' +
                 error.message + 
-                '</p></div>';
+                '</p>' +
+                '<div style="margin-top: 20px; text-align: left; background: #f1f2f6; padding: 15px; border-radius: 4px;">' +
+                '<h4>🔍 Debugging Information:</h4>' +
+                '<ul style="margin: 0;">' +
+                '<li>Check the browser console for detailed logs</li>' +
+                '<li>Ensure the AI agent completed its task successfully</li>' +
+                '<li>Verify the recording file was created properly</li>' +
+                '<li>Try running the agent again with a simpler task</li>' +
+                '</ul>' +
+                '</div></div>';
         }
     </script>
 </body>
@@ -240,24 +284,24 @@ export class AIAgentBrowserReplay {
 
 	/**
 	 * Extracts a human-readable recording name from the file path
-	 * 
+	 *
 	 * @returns Formatted recording name for display
 	 * @private
 	 */
 	private extractRecordingName(): string {
 		const baseName = this.recordingPath.split('/').pop() || 'Unknown';
-		
+
 		return baseName.replace('.vbrec', '').replace(/_/g, ' ');
 	}
 
 	/**
 	 * Gets information about the loaded recording
-	 * 
+	 *
 	 * @returns Object containing recording metadata
 	 */
 	public getRecordingInfo(): { path: string; eventCount: number; fileSize: number } {
 		const stats = fs.statSync(this.recordingPath);
-		
+
 		return {
 			path: this.recordingPath,
 			eventCount: this.events.length,
@@ -267,17 +311,27 @@ export class AIAgentBrowserReplay {
 
 	/**
 	 * Validates that the recording contains playable events
-	 * 
+	 * rrweb requires at least 2 events to function properly
+	 *
 	 * @returns True if the recording appears valid for replay
 	 */
 	public isValidRecording(): boolean {
 		try {
-			return Array.isArray(this.events) && 
-				   this.events.length > 0 && 
-				   this.events.some((event) => 
-					   typeof event === 'object' && 
-					   event !== null
-				   );
+			// rrweb needs at least 2 events to work
+			if (!Array.isArray(this.events) || this.events.length < 2) {
+				return false;
+			}
+
+			// Check that events have required rrweb structure
+			return this.events.some(
+				(event: unknown) =>
+					typeof event === 'object' &&
+					event !== null &&
+					'type' in event &&
+					'timestamp' in event &&
+					typeof (event as Record<string, unknown>).type === 'number' &&
+					typeof (event as Record<string, unknown>).timestamp === 'number',
+			);
 		} catch {
 			return false;
 		}
