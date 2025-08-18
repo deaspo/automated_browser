@@ -23,6 +23,7 @@ export default defineConfig([
 			'**/lib',
 			'jest.config.ts',
 			'tailwind.config.js',
+			'**/tests',
 		],
 	},
 	{
